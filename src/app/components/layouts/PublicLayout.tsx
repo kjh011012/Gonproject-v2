@@ -497,7 +497,7 @@ export function PublicLayout() {
               <div className="flex items-center gap-2 mb-4">
                 <img src={logoImg} alt={V.조합명_짧게} className="w-8 h-8 object-contain" />
                 <span className="text-white text-lg" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>
-                  {V.조합명_짧게}
+                  강원농산어촌의료복지사회적협동조합
                 </span>
               </div>
               <p className="text-sm text-white/40 leading-relaxed mb-4">
@@ -552,9 +552,9 @@ export function PublicLayout() {
               <h4 className="text-white mb-4 text-sm" style={{ fontWeight: 600 }}>사업소</h4>
               <div className="space-y-3 text-sm">
                 {[
-                  { name: "밝음의원", sub: "1차 의료" },
-                  { name: "밝음재택의료센터", sub: "방문진료" },
-                  { name: "밝음가정간호센터", sub: "가정간호" },
+                  { name: "oo의원", sub: "1차 의료" },
+                  { name: "oo 재택의료센터", sub: "방문진료" },
+                  { name: "oo가정간호센터", sub: "가정간호" },
                 ].map((s) => (
                   <div key={s.name}>
                     <p className="text-white/60" style={{ fontWeight: 500 }}>{s.name}</p>

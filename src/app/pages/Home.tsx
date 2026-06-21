@@ -19,15 +19,15 @@ import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { QuickMenuSection } from "../components/QuickMenuSection";
 import { HOME_QUICK_MENU_ITEMS } from "../data/homeQuickMenu";
 import { NOTICES, PRESS } from "./Community";
+import mainHero1 from "../../assets/main_hero1.jpg";
+import mainHero3 from "../../assets/main_hero3.jpg";
 
 /* ─── Images ─── */
 const IMG = {
-  hero1:
-    "https://images.unsplash.com/photo-1754810940745-25668d27581e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBtb3VudGFpbiUyMHZhbGxleSUyMHN1bnJpc2UlMjBwZWFjZWZ1bHxlbnwxfHx8fDE3NzI5NDcyMDZ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+  hero1: mainHero1,
   hero2:
     "https://images.unsplash.com/photo-1758691461990-03b49d969495?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N0b3IlMjBwYXRpZW50JTIwY29uc3VsdGF0aW9uJTIwdHJ1c3QlMjBjYXJpbmd8ZW58MXx8fHwxNzcyOTQ3MjA1fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-  hero3:
-    "https://images.unsplash.com/photo-1770822788455-f14be32b0d00?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxob21lJTIwbnVyc2UlMjB2aXNpdCUyMGVsZGVybHklMjBjYXJlJTIwZ2VudGxlfGVufDF8fHx8MTc3Mjk0NzIwNnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+  hero3: mainHero3,
   village:
     "https://images.unsplash.com/photo-1765510103179-0c2f628d2ff2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBydXJhbCUyMHZpbGxhZ2UlMjBtb3VudGFpbiUyMGNvbW11bml0eSUyMGdhdGhlcmluZyUyMHdhcm18ZW58MXx8fHwxNzcyODk0Mzk0fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
   homeVisit:
@@ -150,6 +150,15 @@ function CountUp({
 /* ─── Hero slides ─── */
 const HERO_SLIDES = [
   {
+    image: IMG.hero3,
+    badge: "",
+    title: "조합원과 함께하는\n매달 건강특강,\n활력과 돌봄의 공동체",
+    sub: "강원농산어촌의료복지사회적협동조합은 조합원 정기모임과 건강특강으로 예방·관리·돌봄을 함께 실천하며, 일상 속 건강 활력을 높여갑니다.",
+    seniorTitle: "매달 건강모임으로\n함께 배우고\n함께 건강해져요",
+    seniorSub:
+      "조합원 정기모임에서 건강특강을 듣고 몸과 마음을 함께 돌봐요. 이웃과 함께 더 활기찬 일상을 만들어갑니다.",
+  },
+  {
     image: IMG.hero1,
     badge: "",
     title: "함께 돌보고\n함께 건강해지는\n농산어촌 건강 공동체",
@@ -162,21 +171,38 @@ const HERO_SLIDES = [
     image: IMG.hero2,
     badge: "찾아가는 의료 서비스",
     title: "어디서든\n건강할 권리를\n지켜드립니다",
-    sub: "거동이 어려워도, 병원이 멀어도 의료진이 직접 찾아갑니다. 밝음의원과 재택의료센터가 함께합니다.",
+    sub: "거동이 어려워도, 병원이 멀어도 의료진이 직접 찾아갑니다. 강원 농산어촌 의료복지 사회적협동조합이 함께 합니다.",
     seniorTitle: "병원에 못 가셔도\n의사 선생님이\n집으로 와요",
     seniorSub:
       "걸어서 병원에 가기 힘드셔도 걱정 마세요. 의사 선생님과 간호사 선생님이 직접 댁으로 찾아갑니다.",
   },
-  {
-    image: IMG.hero3,
-    badge: "통합돌봄 시스템",
-    title: "의료와 돌봄이\n끊기지 않는\n케어 네트워크",
-    sub: "진료부터 간호, 재활, 돌봄까지 한 곳에서 연결됩니다. 퇴원 후에도 안심할 수 있는 시스템입니다.",
-    seniorTitle: "진료도, 간호도\n한 곳에서\n다 해드려요",
-    seniorSub:
-      "병원 진료, 가정 간호, 건강 관리를 한 번에 받으실 수 있어요. 퇴원 후에도 계속 돌봐드립니다.",
-  },
 ];
+
+const HERO_TITLE_ACCENTS = [
+  { words: ["건강특강", "활력", "돌봄"], color: "#F0C27B" },
+  { words: ["함께", "건강"], color: "#8FD6C6" },
+  { words: ["건강할 권리"], color: "#9ED6FF" },
+];
+
+function highlightTitleLine(line: string, slideIndex: number) {
+  const accent = HERO_TITLE_ACCENTS[slideIndex];
+  if (!accent) return line;
+  const escapedWords = accent.words.map((word) =>
+    word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+  const pattern = new RegExp(`(${escapedWords.join("|")})`, "g");
+  const chunks = line.split(pattern);
+
+  return chunks.map((chunk, idx) =>
+    accent.words.includes(chunk) ? (
+      <span key={`${chunk}-${idx}`} style={{ color: accent.color }}>
+        {chunk}
+      </span>
+    ) : (
+      <span key={`${chunk}-${idx}`}>{chunk}</span>
+    ),
+  );
+}
 
 /* ─── Daily stories ─── */
 const DAILY_STORIES = [
@@ -188,7 +214,7 @@ const DAILY_STORIES = [
     date: "2026.03.05",
   },
   {
-    title: "밝음의원 건강교실 현장",
+    title: "G온돌봄 건강교실현장",
     excerpt:
       "혈압 관리 강좌에 30여 명의 조합원이 참여했습니다.",
     image: IMG.community,
@@ -311,6 +337,14 @@ export function HomePage() {
       window.removeEventListener("scroll", onScroll);
       if (frameId !== 0) cancelAnimationFrame(frameId);
     };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeroIdx((current) => (current + 1) % HERO_SLIDES.length);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -500,9 +534,9 @@ export function HomePage() {
               />
             </div>
           ))}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0D1F1C]/88 via-[#1F4B43]/62 to-[#1F4B43]/22" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0D1F1C]/74 via-[#0D1F1C]/20 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0F1E1B]/78 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0D1F1C]/46 via-[#1F4B43]/26 to-[#1F4B43]/7" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D1F1C]/32 via-[#0D1F1C]/8 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0F1E1B]/36 to-transparent" />
         </div>
 
         <div className="relative mx-auto flex min-h-[100dvh] max-w-[1360px] flex-col px-5 pt-28 sm:px-6">
@@ -527,7 +561,7 @@ export function HomePage() {
                   ) : null}
 
                   <h1
-                    className={`mb-5 whitespace-pre-line text-white ${isSenior ? "text-[32px] md:text-[40px] lg:text-[46px]" : "text-[28px] md:text-[38px] lg:text-[48px]"}`}
+                    className={`mb-5 text-white ${isSenior ? "text-[32px] md:text-[40px] lg:text-[46px]" : "text-[28px] md:text-[38px] lg:text-[48px]"}`}
                     style={{
                       fontFamily: "'Noto Serif KR', serif",
                       fontWeight: 700,
@@ -536,9 +570,13 @@ export function HomePage() {
                       maxWidth: "48rem",
                     }}
                   >
-                    {isSenior
-                      ? heroSlide.seniorTitle
-                      : heroSlide.title}
+                    {(isSenior ? heroSlide.seniorTitle : heroSlide.title)
+                      .split("\n")
+                      .map((line, lineIdx) => (
+                        <span key={`${heroIdx}-${lineIdx}`} className="block">
+                          {highlightTitleLine(line, heroIdx)}
+                        </span>
+                      ))}
                   </h1>
 
                   <p

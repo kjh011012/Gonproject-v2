@@ -3,12 +3,13 @@ import { motion } from "motion/react";
 import { ArrowRight, Building, CheckCircle2, Heart, Lightbulb, Shield, Stethoscope } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import introPoster2 from "../../assets/desktop_info.png";
+import aboutMainImage from "../../assets/img_about/about_main.JPG";
 import mobileInfo1 from "../../assets/mobile_info_1.png";
 import mobileInfo2 from "../../assets/mobile_info_2.png";
 import mobileInfo3 from "../../assets/mobile_infor_3.png";
 import mobileInfo4 from "../../assets/mobile_info_4.png";
 
-const HERO_TOP = "https://images.unsplash.com/photo-1765510103179-0c2f628d2ff2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920";
+const HERO_TOP = aboutMainImage;
 const INTRO_TITLE = "강원 농산어촌 의료 복지 사회적 협동조합을 소개 합니다";
 
 const fadeUp = {
@@ -40,7 +41,7 @@ export function AboutIntroPage() {
           className="mb-8"
         >
           <figure className="relative w-full overflow-hidden bg-[#10211D]">
-            <ImageWithFallback src={HERO_TOP} alt="강원 농산어촌 의료 복지 사회적 협동조합 소개 배너" className="h-[220px] w-full object-cover md:h-[320px]" />
+            <ImageWithFallback src={HERO_TOP} alt="강원 농산어촌 의료 복지 사회적 협동조합 소개 배너" className="h-[210px] w-full object-cover object-[center_34%] md:h-[500px] md:object-[center_36%]" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
           </figure>
         </motion.div>

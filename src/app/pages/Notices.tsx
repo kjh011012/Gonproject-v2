@@ -25,12 +25,8 @@ function Anim({ children, className = "" }: { children: React.ReactNode; classNa
 }
 
 const NOTICES = [
-  { id: 1, type: "긴급" as const, title: "3월 폭설 대비 방문진료 일정 변경 안내", date: "2026-03-03", views: 542, hasFile: true, pinned: true },
+  { id: 11, type: "조합원" as const, title: "6월 정기모임 안내", date: "2026-06-21", views: 0, hasFile: false, pinned: true },
   { id: 2, type: "전체" as const, title: "2026년 상반기 건강교실 수강생 모집", date: "2026-03-01", views: 389, hasFile: true, pinned: true },
-  { id: 3, type: "조합원" as const, title: "제4차 정기총회 개최 안내 (3/15)", date: "2026-02-27", views: 213, hasFile: true, pinned: false },
-  { id: 4, type: "전체" as const, title: "사무실 이전 안내 — 3월 10일부터 새 주소", date: "2026-02-24", views: 178, hasFile: false, pinned: false },
-  { id: 5, type: "조합원" as const, title: "2025년 결산 보고서 공개", date: "2026-02-20", views: 156, hasFile: true, pinned: false },
-  { id: 6, type: "전체" as const, title: "밝음의원 개원 준비 현황 보고", date: "2026-02-15", views: 201, hasFile: false, pinned: false },
   { id: 7, type: "전체" as const, title: "조합원 혜택 안내 업데이트", date: "2026-02-10", views: 134, hasFile: false, pinned: false },
   { id: 8, type: "전체" as const, title: "개인정보처리방침 개정 안내", date: "2026-02-05", views: 89, hasFile: true, pinned: false },
 ];

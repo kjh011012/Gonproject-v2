@@ -9,6 +9,7 @@ import {
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { V, C } from "../components/shared";
+import juneRegularMeetingPoster from "../../assets/notices/june_regular_meeting.svg";
 
 /* ─── Animation helpers ─── */
 const fadeUp = {
@@ -36,12 +37,8 @@ type TabKey = (typeof TABS)[number]["key"];
 
 /* ─── Mock data: 공지 ─── */
 export const NOTICES = [
-  { id: 1, type: "긴급" as const, title: "3월 폭설 대비 방문진료 일정 변경 안내", date: "2026-03-03", views: 542, hasFile: true, pinned: true, excerpt: "강원 지역 폭설 예보에 따라 3월 4일~6일 방문진료 일정이 조정됩니다. 해당 일정의 조합원분들께 개별 연락드리겠습니다.", image: "https://images.unsplash.com/photo-1771411068495-814e1b8a8eef?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBydXJhbCUyMHZpbGxhZ2UlMjB3aW50ZXIlMjBzbm93fGVufDF8fHx8MTc3Mjk1NzQxMnww&ixlib=rb-4.1.0&q=80&w=1080" },
+  { id: 11, type: "조합원" as const, title: "6월 정기모임 안내", date: "2026-06-21", views: 0, hasFile: false, pinned: true, excerpt: "6월 정기모임은 함께하는 식탁과 이야기 한마당으로 진행됩니다. 2026년 6월 21일 일요일 오후 4시, 횡성 고라데이마을에서 만나요.", image: juneRegularMeetingPoster },
   { id: 2, type: "전체" as const, title: "2026년 상반기 건강교실 수강생 모집", date: "2026-03-01", views: 389, hasFile: true, pinned: true, excerpt: "혈압·당뇨 자가관리, 스트레칭, 산림치유 등 다양한 건강교실 프로그램에 참여하세요. 조합원 무료.", image: "https://images.unsplash.com/photo-1758599879065-46fd59235166?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjBlZHVjYXRpb24lMjBjbGFzc3Jvb218ZW58MXx8fHwxNzcyOTU3NDEyfDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 3, type: "조합원" as const, title: "제4차 정기총회 개최 안내 (3/15)", date: "2026-02-27", views: 213, hasFile: true, pinned: false, excerpt: "2026년 제4차 정기총회를 3월 15일(일) 오전 10시에 개최합니다. 많은 참석 부탁드립니다.", image: "https://images.unsplash.com/photo-1590649681928-4b179f773bd5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxvZmZpY2UlMjBtZWV0aW5nJTIwY29vcGVyYXRpdmUlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcyOTU3NDEzfDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 4, type: "전체" as const, title: "사무실 이전 안내 — 3월 10일부터 새 주소", date: "2026-02-24", views: 178, hasFile: false, pinned: false, excerpt: "더 넓고 접근이 편리한 공간으로 사무실을 이전합니다. 새 주소와 오시는 길을 안내드립니다.", image: "https://images.unsplash.com/photo-1696041757950-62e2c030283b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBidWxsZXRpbiUyMGJvYXJkJTIwbm90aWNlJTIwYW5ub3VuY2VtZW50fGVufDF8fHx8MTc3Mjk1NzQxMXww&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 5, type: "조합원" as const, title: "2025년 결산 보고서 공개", date: "2026-02-20", views: 156, hasFile: true, pinned: false, excerpt: "2025년 운영 실적과 재무 상태를 투명하게 공개합니다. 조합원 누구나 열람 가능합니다.", image: "https://images.unsplash.com/photo-1604218118561-4bc4427d1e7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N1bWVudCUyMHBvbGljeSUyMHBhcGVyd29yayUyMG9mZmljaWFsfGVufDF8fHx8MTc3Mjk1NzQxNHww&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 6, type: "전체" as const, title: "밝음의원 개원 준비 현황 보고", date: "2026-02-15", views: 201, hasFile: false, pinned: false, excerpt: "밝음의원 시설 공사와 인허가 절차가 순조롭게 진행 중입니다. 상반기 개원을 목표로 합니다.", image: "https://images.unsplash.com/photo-1742106850780-fbcc50b1ef5f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydXJhbCUyMGhlYWx0aGNhcmUlMjBtZWRpY2FsJTIwY2xpbmljJTIwdmlzaXR8ZW58MXx8fHwxNzcyOTU3NDE4fDA&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 7, type: "전체" as const, title: "조합원 혜택 안내 업데이트", date: "2026-02-10", views: 134, hasFile: false, pinned: false, excerpt: "건강교실 무료 수강, 방문진료 우선 예약 등 조합원 혜택이 새롭게 업데이트되었습니다.", image: "https://images.unsplash.com/photo-1765671778226-b2f158b07d08?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBlbGRlcmx5JTIwY29tbXVuaXR5JTIwZ2F0aGVyaW5nJTIwd2FybXxlbnwxfHx8fDE3NzI5NTc0MTR8MA&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 8, type: "전체" as const, title: "개인정보처리방침 개정 안내", date: "2026-02-05", views: 89, hasFile: true, pinned: false, excerpt: "개인정보보호법 개정에 따라 개인정보처리방침이 일부 변경되었습니다.", image: "https://images.unsplash.com/photo-1604218118561-4bc4427d1e7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N1bWVudCUyMHBvbGljeSUyMHBhcGVyd29yayUyMG9mZmljaWFsfGVufDF8fHx8MTc3Mjk1NzQxNHww&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 9, type: "영상" as const, title: "영상 제목 불러오는 중...", date: "2026-03-12", views: 318, hasFile: false, pinned: false, excerpt: "공지 영상으로 조합의 최근 안내와 주요 소식을 확인하세요.", image: "https://i.ytimg.com/vi/LIuJvfrinAk/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "LIuJvfrinAk", source: "YouTube" },
@@ -70,6 +67,7 @@ export const PRESS = [
 
 /* ─── Mock data: 건강활동 및 모임 ─── */
 export const HEALTH_POSTS = [
+  { id: 7, cat: "건강모임", title: "3월 정기모임", excerpt: "G온돌봄 3월 정기모임 현장 영상입니다.", date: "2026.03.15", views: 0, image: "https://i.ytimg.com/vi/3FDlhL4Iazo/hq2.jpg", videoType: "youtube" as const, youtubeId: "3FDlhL4Iazo", youtubeUrl: "https://www.youtube.com/shorts/3FDlhL4Iazo" },
   { id: 1, cat: "건강모임", title: "봄맞이 건강걷기 대회 참가자 모집", excerpt: "강원의 아름다운 산길을 함께 걸으며 건강을 챙기세요. 초보자도 참여 가능하며, 완주 시 건강 수첩과 기념품을 드립니다.", date: "2026.03.05", views: 234, dday: "D-12", image: "https://images.unsplash.com/photo-1552666146-a8b42692780a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzZW5pb3IlMjBlbGRlcmx5JTIwd2Fsa2luZyUyMHBhcmslMjBzdW5yaXNlJTIwcGVhY2VmdWx8ZW58MXx8fHwxNzcyODk0Mzk1fDA&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 2, cat: "건강활동", title: "혈압·당뇨 자가관리 교실 개강", excerpt: "전문 의료진과 함께 만성질환 관리법을 배워보세요. 매주 화요일, 총 8회 과정으로 운영됩니다.", date: "2026.03.01", views: 189, dday: "D-5", image: "https://images.unsplash.com/photo-1758599879065-46fd59235166?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjB3b3Jrc2hvcCUyMGNsYXNzcm9vbXxlbnwxfHx8fDE3NzI5NTEzNjd8MA&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 3, cat: "사진/후기", title: "겨울 방문진료 후기 — 따뜻한 손길", excerpt: "눈 내리는 산골 마을에서 의료진의 방문이 큰 위안이 되었습니다.", date: "2026.02.20", views: 312, image: "https://images.unsplash.com/photo-1771411068337-dce562770ca7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydXJhbCUyMGtvcmVhbiUyMHZpbGxhZ2UlMjBtb3VudGFpbiUyMG1vcm5pbmd8ZW58MXx8fHwxNzcyOTUxMzY1fDA&ixlib=rb-4.1.0&q=80&w=1080" },
@@ -326,6 +324,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
       <Anim key={`${noticeCat}-${search}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((n) => {
           const isVideo = n.type === "영상" && n.videoType === "youtube" && !!n.youtubeId;
+          const isPosterNotice = n.id === 11;
           const href = isVideo ? `https://youtu.be/${n.youtubeId}` : `/community/notices/${n.id}`;
           const title = isVideo ? (videoMeta[n.id]?.title || n.title) : n.title;
           const source = isVideo ? (videoMeta[n.id]?.source || n.source || "YouTube") : n.type;
@@ -336,18 +335,22 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
 
           return (
             <motion.div key={n.id} variants={fadeUp}>
-              <CardTag {...cardProps} className="group flex gap-5">
+              <CardTag {...cardProps} className="group flex w-full gap-5 text-left">
                 {/* Image / Video */}
-                <div className="w-[42%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
+                <div className={`w-[42%] shrink-0 rounded-lg overflow-hidden aspect-[4/3] ${isPosterNotice ? "bg-[#F7F0D8]" : ""}`}>
                   {isVideo ? (
                     <iframe
                       src={`https://www.youtube.com/embed/${n.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${n.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                       title={title}
                       allow="autoplay; encrypted-media; picture-in-picture"
-                      className="h-full w-full"
+                      className="h-full w-full border-0"
                     />
                   ) : (
-                    <ImageWithFallback src={n.image} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <ImageWithFallback
+                      src={n.image}
+                      alt={title}
+                      className={`w-full h-full transition-transform duration-700 ${isPosterNotice ? "object-contain" : "object-cover group-hover:scale-105"}`}
+                    />
                   )}
                 </div>
                 {/* Text content */}
@@ -583,7 +586,7 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
                     src={`https://www.youtube.com/embed/${a.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${a.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                     title={cardTitle}
                     allow="autoplay; encrypted-media; picture-in-picture"
-                    className="h-full w-full"
+                    className="h-full w-full border-0"
                   />
                 ) : a.videoType === "mp4" && a.videoSrc ? (
                   <video
@@ -646,7 +649,16 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
           className="relative rounded-2xl overflow-hidden mb-10 cursor-pointer group"
         >
           <div className="relative h-64 md:h-80 overflow-hidden">
-            <ImageWithFallback src={featured.image} alt={featured.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+            {featured.videoType === "youtube" && featured.youtubeId ? (
+              <iframe
+                src={`https://www.youtube.com/embed/${featured.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${featured.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                title={featured.title}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                className="pointer-events-none h-full w-full scale-125 border-0"
+              />
+            ) : (
+              <ImageWithFallback src={featured.image} alt={featured.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
             {featured.dday && (
               <span className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-[#C87C5A] text-white text-xs" style={{ fontWeight: 700 }}>
@@ -731,7 +743,16 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
           <motion.div key={post.id} variants={fadeUp}>
             <Link to={`/community/health/${post.id}`} className="group block rounded-2xl overflow-hidden bg-white border border-[#E5E5E5] hover:shadow-lg hover:border-[#1F4B43]/20 transition-all">
               <div className="relative h-44 overflow-hidden">
-                <ImageWithFallback src={post.image} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                {post.videoType === "youtube" && post.youtubeId ? (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${post.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${post.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                    title={post.title}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    className="pointer-events-none h-full w-full scale-125 border-0"
+                  />
+                ) : (
+                  <ImageWithFallback src={post.image} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                )}
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/90 text-xs text-[#1F4B43]" style={{ fontWeight: 600 }}>
                   {post.cat}
                 </span>

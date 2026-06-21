@@ -37,6 +37,10 @@ function ArticleLayout({
   metaItems,
   image,
   imageAlt,
+  youtubeId,
+  youtubeUrl,
+  verticalVideo = false,
+  containImage = false,
   hasFile,
   children,
   footer,
@@ -49,6 +53,10 @@ function ArticleLayout({
   metaItems: { label: string }[];
   image: string;
   imageAlt: string;
+  youtubeId?: string;
+  youtubeUrl?: string;
+  verticalVideo?: boolean;
+  containImage?: boolean;
   hasFile?: boolean;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -127,13 +135,38 @@ function ArticleLayout({
               </div>
             </div>
 
-            {/* ── Image ── */}
+            {/* ── Media ── */}
             <div className="rounded-xl overflow-hidden mb-8 md:mb-10">
-              <ImageWithFallback
-                src={image}
-                alt={imageAlt}
-                className="w-full h-auto max-h-[480px] object-cover"
-              />
+              {youtubeId ? (
+                <div className="bg-black p-3 md:p-4">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1&mute=1&loop=1&playlist=${youtubeId}&rel=0&modestbranding=1&playsinline=1`}
+                    title={imageAlt}
+                    className={`${verticalVideo ? "mx-auto aspect-[9/16] max-h-[72dvh] w-full max-w-[360px]" : "aspect-video w-full"} border-0`}
+                    allow="autoplay; encrypted-media; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                  {youtubeUrl && (
+                    <div className="bg-black px-2 pb-2 pt-4 text-center">
+                      <a
+                        href={youtubeUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm text-[#1F2623] transition-colors hover:bg-[#F7F2E8]"
+                        style={{ fontWeight: 700 }}
+                      >
+                        YouTube에서 재생하기
+                      </a>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <ImageWithFallback
+                  src={image}
+                  alt={imageAlt}
+                  className={containImage ? "h-auto w-full" : "w-full h-auto max-h-[480px] object-cover"}
+                />
+              )}
             </div>
 
             {/* ── Body ── */}
@@ -211,6 +244,7 @@ function NoticeDetail({ id }: { id: number }) {
       : item.type === "조합원"
         ? "bg-[#1F4B43]/8 text-[#1F4B43]"
         : "bg-[#F0EDEA] text-[#7A8584]";
+  const isJuneRegularMeeting = item.id === 11;
 
   return (
     <ArticleLayout
@@ -225,13 +259,26 @@ function NoticeDetail({ id }: { id: number }) {
       ]}
       image={item.image}
       imageAlt={item.title}
+      containImage={isJuneRegularMeeting}
       hasFile={item.hasFile}
       footer={<PrevNextNav prev={prev} next={next} basePath="/community/notices" />}
     >
       <p>{item.excerpt}</p>
-      <p>해당 안내와 관련된 세부 사항은 조합 사무국으로 문의하시면 안내받으실 수 있습니다. 조합원 여러분의 양해와 협조를 부탁드립니다.</p>
-      <p>변경 사항이 있을 경우, 추가 공지를 통해 안내드리겠습니다. 항상 조합원 여러분의 건강과 안전을 최우선으로 생각하겠습니다.</p>
-      <p className="text-[#7A8584] text-sm">문의: 조합 사무국 (운영시간 내 전화 가능)</p>
+      {isJuneRegularMeeting ? (
+        <>
+          <p>이번 6월 정기모임은 맛있는 고기를 함께 구워 먹으며 조합의 현재와 앞으로의 이야기를 나누는 시간으로 준비했습니다.</p>
+          <p>일시: 2026년 6월 21일 일요일 오후 4시</p>
+          <p>장소: 횡성 고라데이마을(강원 횡성군 청일면 봉명로 375-1)</p>
+          <p>주요 프로그램: 정을 나누는 식탁, 조합현황 보고</p>
+          <p className="text-[#7A8584] text-sm">문의: 발기인대표 이재명 010-9435-0053</p>
+        </>
+      ) : (
+        <>
+          <p>해당 안내와 관련된 세부 사항은 조합 사무국으로 문의하시면 안내받으실 수 있습니다. 조합원 여러분의 양해와 협조를 부탁드립니다.</p>
+          <p>변경 사항이 있을 경우, 추가 공지를 통해 안내드리겠습니다. 항상 조합원 여러분의 건강과 안전을 최우선으로 생각하겠습니다.</p>
+          <p className="text-[#7A8584] text-sm">문의: 조합 사무국 (운영시간 내 전화 가능)</p>
+        </>
+      )}
     </ArticleLayout>
   );
 }
@@ -295,12 +342,21 @@ function HealthDetail({ id }: { id: number }) {
       ]}
       image={item.image}
       imageAlt={item.title}
+      youtubeId={item.videoType === "youtube" ? item.youtubeId : undefined}
+      youtubeUrl={item.videoType === "youtube" ? item.youtubeUrl : undefined}
+      verticalVideo={item.videoType === "youtube"}
       footer={<PrevNextNav prev={prev} next={next} basePath="/community/health" />}
     >
       <p>{item.excerpt}</p>
-      <p>참여를 희망하시는 조합원께서는 사무국으로 연락해 주시기 바랍니다. 선착순으로 접수되며, 정원 초과 시 대기 등록이 가능합니다.</p>
-      <p>건강활동 프로그램은 조합원이라면 누구나 무료로 참여하실 수 있습니다. 비조합원의 경우 소정의 참가비가 발생할 수 있으며, 조합 가입 후 참여하시면 더욱 다양한 혜택을 누리실 수 있습니다.</p>
-      <p>지난 프로그램 참가자들의 만족도는 평균 4.7/5.0으로 매우 높았으며, "이웃과 함께 건강을 챙길 수 있어 좋다", "전문가의 지도를 받을 수 있어 안심"이라는 후기가 많았습니다.</p>
+      {item.videoType === "youtube" ? (
+        <p>영상 재생이 원활하지 않으면 영상 아래의 YouTube에서 재생하기 버튼을 눌러 확인해 주세요.</p>
+      ) : (
+        <>
+          <p>참여를 희망하시는 조합원께서는 사무국으로 연락해 주시기 바랍니다. 선착순으로 접수되며, 정원 초과 시 대기 등록이 가능합니다.</p>
+          <p>건강활동 프로그램은 조합원이라면 누구나 무료로 참여하실 수 있습니다. 비조합원의 경우 소정의 참가비가 발생할 수 있으며, 조합 가입 후 참여하시면 더욱 다양한 혜택을 누리실 수 있습니다.</p>
+          <p>지난 프로그램 참가자들의 만족도는 평균 4.7/5.0으로 매우 높았으며, "이웃과 함께 건강을 챙길 수 있어 좋다", "전문가의 지도를 받을 수 있어 안심"이라는 후기가 많았습니다.</p>
+        </>
+      )}
     </ArticleLayout>
   );
 }

@@ -24,12 +24,12 @@ export function JoinPage() {
     <div>
       {/* ── 이미지 히어로 (전화 도움 사진) ── */}
       <section className="relative">
-        <div className="aspect-[16/9] md:aspect-[21/8] min-h-[380px] md:min-h-[360px]">
+        <div className="h-[260px] md:h-[500px]">
           <ImageWithFallback src={IMG.joinHero} alt="전화 상담 안내" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#111827]/80 via-[#111827]/30 to-[#111827]/10" />
         </div>
         <div className="absolute inset-0 flex items-end">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 pt-20 w-full">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-6 md:pb-12 pt-16 md:pt-20 w-full">
             {!isSenior && (
               <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-[#67B89A] text-xs mb-3" style={{ fontWeight: 600 }}>
                 조합원 가입

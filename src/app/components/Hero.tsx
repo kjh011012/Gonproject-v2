@@ -2,10 +2,10 @@ import { useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { Globe, Phone, MapPin, PhoneCall, ArrowRight } from "lucide-react";
 import logoImg from "../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
+import mainHero1 from "../../assets/main_hero1.jpg";
 import { useSeniorMode } from "./SeniorModeContext";
 
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1648325066203-2e12cdd96185?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtYWdub2xpYSUyMHRyZWUlMjBmdWxsJTIwYmxvb20lMjBzcGVjdGFjdWxhciUyMHNwcmluZ3xlbnwxfHx8fDE3NzI2Mzg5NzV8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral";
+const HERO_IMAGE = mainHero1;
 
 /* ═══════════════════════════════════════════════════
  *  Hero — Desktop: 좌우 분할 / Mobile: 이미지 배경 + 오버레이

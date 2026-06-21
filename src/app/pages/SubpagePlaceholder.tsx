@@ -11,9 +11,9 @@ const PAGE_INFO: Record<string, { title: string; desc: string; parent: string; p
   "/community/resources": { title: "자료실", desc: "각종 문서와 자료를 내려받을 수 있습니다.", parent: "/community", parentLabel: "커뮤니티" },
   "/community/daily": { title: "조합, 오늘의 하루", desc: "우리 조합의 따뜻한 일상 기록.", parent: "/community", parentLabel: "커뮤니티" },
   "/services/rights": { title: "환자권리장전", desc: "환자의 권리를 존중합니다.", parent: "/services", parentLabel: "사업소 안내" },
-  "/services/clinic": { title: "밝음의원", desc: "1차 의료 중심 건강관리.", parent: "/services", parentLabel: "사업소 안내" },
-  "/services/homecare": { title: "밝음재택의료센터", desc: "찾아가는 방문진료 서비스.", parent: "/services", parentLabel: "사업소 안내" },
-  "/services/nursing": { title: "밝음가정간호센터", desc: "가정에서의 전문 간호 지원.", parent: "/services", parentLabel: "사업소 안내" },
+  "/services/clinic": { title: "oo의원", desc: "1차 의료 중심 건강관리.", parent: "/services", parentLabel: "사업소 안내" },
+  "/services/homecare": { title: "oo재택의료센터", desc: "찾아가는 방문진료 서비스.", parent: "/services", parentLabel: "사업소 안내" },
+  "/services/nursing": { title: "oo가정간호센터", desc: "가정에서의 전문 간호 지원.", parent: "/services", parentLabel: "사업소 안내" },
   "/volunteer": { title: "자원봉사 안내", desc: "이웃을 위한 따뜻한 참여.", parent: "/", parentLabel: "홈" },
   "/donate": { title: "후원 안내 및 신청", desc: "여러분의 후원이 지역 건강 공동체의 씨앗이 됩니다.", parent: "/", parentLabel: "홈" },
   "/search": { title: "검색 결과", desc: "원하시는 정보를 찾아보세요.", parent: "/", parentLabel: "홈" },
@@ -26,8 +26,8 @@ export function SubpagePlaceholder() {
   return (
     <div className="contents">
       {/* Hero */}
-      <section className="bg-[#1F4B43] py-16 md:py-24">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
+      <section className="bg-[#1F4B43] h-[210px] md:h-[500px] flex items-center">
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-6 w-full">
           <div className="flex items-center gap-2 text-sm text-white/50 mb-5">
             <Link to="/" className="hover:text-white/70">홈</Link>
             <ChevronRight size={14} />

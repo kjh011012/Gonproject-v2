@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { motion } from "motion/react";
-import { ChevronRight, Quote, Heart, Users, Leaf } from "lucide-react";
+import { ChevronRight, Quote, Users } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { V, C } from "../components/shared";
+import { V } from "../components/shared";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -26,6 +26,13 @@ function Anim({ children, className = "" }: { children: React.ReactNode; classNa
 }
 
 const IMG_HERO = "https://images.unsplash.com/photo-1771411068337-dce562770ca7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBydXJhbCUyMHZpbGxhZ2UlMjBlbGRlcmx5JTIwY2FyZSUyMGNvbW11bml0eSUyMHdhcm18ZW58MXx8fHwxNzcyOTU5ODU0fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral";
+
+const greetingParagraphs = [
+  "강원도의 열악한 의료서비스의 현실속에서 횡성을 중심으로 준비하고 있는 G온돌봄의 설립은 많은 의미와 가치를 담고 있다고 봅니다.",
+  "도시에서는 쉽게 이용할 수 있는 병의원이건만 농산촌에서는 그저 부럽고 힘겨운 의료서비스이기에 민간 주도로 스스로 조직을 만들고 시설을 준비하며 여러 건강증진 활동을 도모하고자 하는 것은 불균형한 농촌의 의료현실을 감안할 때 매우 중요하고 꼭 필요한 일이라 할 것입니다.",
+  "건강하고 행복한 노후, 편안하게 내가 살고 있는 집에서 누리는 의사진료와 가정간호등의 의료서비스가 현실이 되어야 할 것이기에 앞장서게 되었습니다.",
+  "우리 삶의 터전인 횡성의 자랑이 되고 안전하고 든든한 모두의 협의체가 마련되는 일에 적극 동참해주시길 간곡하게 바랍니다.",
+];
 
 export function GreetingPage() {
   const { isSenior } = useSeniorMode();
@@ -54,7 +61,7 @@ export function GreetingPage() {
           </h1>
           <p className="text-white/60 max-w-lg text-lg">
             {isSenior
-              ? "조합장이 드리는 따뜻한 인사입니다"
+              ? "발기인 대표가 드리는 따뜻한 인사입니다"
               : "지역 건강 공동체를 향한 첫 인사를 전합니다"}
           </p>
         </div>
@@ -70,9 +77,7 @@ export function GreetingPage() {
                 className="text-[#1F2623] text-[24px] md:text-[32px] mb-3"
                 style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700, lineHeight: 1.4 }}
               >
-                {isSenior
-                  ? "반갑습니다, 여러분"
-                  : "건강한 지역사회를 함께 만들어 갑니다"}
+                반갑습니다.
               </h2>
               <div className="w-12 h-[2px] bg-[#1F4B43] mx-auto" />
             </motion.div>
@@ -87,7 +92,7 @@ export function GreetingPage() {
                 </div>
               </div>
               <div className="text-center lg:text-left">
-                <p className="text-[#1F2623]" style={{ fontWeight: 700 }}>이사장</p>
+                <p className="text-[#1F2623]" style={{ fontWeight: 700 }}>발기인 대표</p>
                 <p className="text-sm text-[#999] mt-0.5">{V.조합명_짧게}</p>
               </div>
             </motion.div>
@@ -101,77 +106,23 @@ export function GreetingPage() {
                   className="text-[#1F4B43] text-lg md:text-xl italic"
                   style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 500, lineHeight: 1.7 }}
                 >
-                  {isSenior
-                    ? "아프면 어디로 가야 할지, 먼저 안내해 드리겠습니다.\n필요하면 진료도, 돌봄도 이어 드리겠습니다."
-                    : "의료가 닿지 않는 곳에 다리를 놓고,\n돌봄이 필요한 곳에 온기를 전하겠습니다."}
+                  "건강하고 행복한 노후, 편안하게 내가 살고 있는 집에서 누리는 의료서비스가 현실이 되어야 합니다."
                 </p>
               </div>
 
               <div className="space-y-5 text-[#555] leading-[1.9]">
-                {isSenior ? (
-                  <>
-                    <p>
-                      안녕하세요. {V.조합명} 홈페이지를 찾아주셔서 감사합니다.
-                    </p>
-                    <p>
-                      우리 조합은 병원에 가기 어려운 분들, 혼자서 아픈 것을 참고 계신 분들을 위해 만들어졌습니다.
-                      동네에서 가까운 곳에 의원을 열고, 집으로 직접 찾아가는 진료와 돌봄 서비스를 준비하고 있습니다.
-                    </p>
-                    <p>
-                      의사, 간호사, 사회복지사가 함께 일하면서 병원 진료뿐만 아니라
-                      건강 상담, 운동 프로그램, 생활 도움까지 한꺼번에 받으실 수 있도록 하겠습니다.
-                    </p>
-                    <p>
-                      무엇보다 조합원 여러분이 주인입니다.
-                      여러분의 의견을 듣고, 여러분이 원하는 방향으로 함께 만들어 가겠습니다.
-                    </p>
-                    <p>
-                      건강이 걱정되실 때, 언제든 연락 주십시오.
-                      따뜻한 마음으로 함께하겠습니다. 감사합니다.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      안녕하세요. {V.조합명} 홈페이지를 방문해 주셔서 감사합니다.
-                    </p>
-                    <p>
-                      강원도 농산어촌 지역은 고령화와 의료 접근성 부족이라는 이중 과제를 안고 있습니다.
-                      가까운 병원까지 수십 킬로미터를 이동해야 하고, 만성질환 관리는커녕 기본적인 건강 상담조차
-                      쉽지 않은 분들이 많습니다. 이러한 현실 속에서 우리 조합은
-                      <strong style={{ color: "#1F4B43" }}> 주민 스스로가 건강을 지킬 수 있는 공동체</strong>를
-                      만들기 위해 설립되었습니다.
-                    </p>
-                    <p>
-                      {V.조합명}은 1차 의료기관인 밝음의원 개원을 시작으로, 재택의료센터와 가정간호센터를
-                      함께 운영하여 <strong style={{ color: "#1F4B43" }}>예방 → 진료 → 돌봄 → 재활</strong>이
-                      끊기지 않는 통합 건강관리 체계를 구축해 나가겠습니다.
-                    </p>
-                    <p>
-                      외부 자본의 이익이 아닌 조합원의 참여와 출자를 바탕으로,
-                      1인 1표의 민주적 의사결정을 통해 운영됩니다.
-                      전문 의료진과 사회복지사, 지역 활동가가 한 팀이 되어
-                      건강교실, 걷기 모임, 영양 상담 등 지역 맞춤형 프로그램도 함께 운영하며
-                      주민의 일상 속 건강을 함께 가꾸겠습니다.
-                    </p>
-                    <p>
-                      <strong style={{ color: "#1F4B43" }}>아프면 어디로 가야 할지, 먼저 안내해 드리겠습니다.</strong><br />
-                      필요하면 진료도, 돌봄도 이어 드리겠습니다.
-                      조합원 한 분 한 분의 목소리에 귀 기울이며, 지역 건강 공동체의 든든한 울타리가 되겠습니다.
-                    </p>
-                    <p>
-                      여러분의 관심과 참여가 곧 우리 지역의 건강입니다. 감사합니다.
-                    </p>
-                  </>
-                )}
+                {greetingParagraphs.map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
               </div>
 
               {/* Signature */}
-              <div className="mt-10 pt-8 border-t border-[#E5E5E5]">
-                <p className="text-[#1F2623]" style={{ fontWeight: 700 }}>
-                  {V.조합명}
+              <div className="mt-10 pt-8 border-t border-[#E5E5E5] text-right">
+                <p className="text-[#777] mb-5">2026. 5.</p>
+                <p className="text-[#1F2623] leading-relaxed" style={{ fontWeight: 700 }}>
+                  G온돌봄(강원농산어촌의료복지사회적협동조합)<br />
+                  발기인 대표 이 재 명
                 </p>
-                <p className="text-[#999] text-sm mt-1">이사장 드림</p>
               </div>
             </motion.div>
           </Anim>

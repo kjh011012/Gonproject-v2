@@ -228,7 +228,7 @@ export function AboutPage() {
                     <Lightbulb className="w-full h-full text-[#C87C5A]" strokeWidth={1.8} />
                     <span className="absolute text-[0.38em] text-[#C87C5A]" style={{ fontWeight: 900, marginTop: "-0.15em" }}>?</span>
                   </span>
-                  강원 농산어촌 의료 사회적 협동조합이란?
+                  강원 농산어촌 의료 복지사회적 협동조합이란?
                 </h2>
               </div>
 
