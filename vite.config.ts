@@ -7,7 +7,7 @@ export default defineConfig({
   // GitHub Pages 배포 시: '/<레포이름>/' 으로 변경하세요
   // 예: base: '/g-ondolbom/' 
   // 커스텀 도메인 사용 시: base: '/'
-  base: './',
+  base: '/',
   plugins: [
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them
