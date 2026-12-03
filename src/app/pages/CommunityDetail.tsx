@@ -5,6 +5,9 @@ import {
   Eye, Clock, MapPin, BookOpen,
 } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { FOUNDING_MEETING, FOUNDING_MEETING_ANNOUNCEMENT, FOUNDING_MEETING_PROXY } from "../data/foundingMeeting";
+import { NoticeBody } from "../components/NoticeBody";
+import { PressBody } from "../components/PressBody";
 import {
   NOTICES, NOTICE_TYPE_COLORS,
   PRESS,
@@ -37,11 +40,14 @@ function ArticleLayout({
   metaItems,
   image,
   imageAlt,
+  imageLink,
+  precedingImage,
   youtubeId,
   youtubeUrl,
   verticalVideo = false,
   containImage = false,
   hasFile,
+  attachment,
   children,
   footer,
 }: {
@@ -53,15 +59,25 @@ function ArticleLayout({
   metaItems: { label: string }[];
   image: string;
   imageAlt: string;
+  imageLink?: string;
+  precedingImage?: { src: string; alt: string };
   youtubeId?: string;
   youtubeUrl?: string;
   verticalVideo?: boolean;
   containImage?: boolean;
   hasFile?: boolean;
+  attachment?: { url: string; filename: string };
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
   const navigate = useNavigate();
+  const articleImage = (
+    <ImageWithFallback
+      src={image}
+      alt={imageAlt}
+      className={containImage ? "h-auto w-full" : "w-full h-auto max-h-[480px] object-cover"}
+    />
+  );
 
   return (
     <div className="contents">
@@ -121,7 +137,15 @@ function ArticleLayout({
                 >
                   <Share2 size={13} /> 공유
                 </button>
-                {hasFile && (
+                {attachment ? (
+                  <a
+                    href={attachment.url}
+                    download={attachment.filename}
+                    className="ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F4B43] px-3 text-sm font-semibold text-white hover:bg-[#2F6C64]"
+                  >
+                    <Paperclip size={16} aria-hidden="true" /> 위임장 내려받기 (HWP)
+                  </a>
+                ) : hasFile && (
                   <>
                     <span className="text-[#D6CCBC] mx-0.5">·</span>
                     <button
@@ -136,6 +160,13 @@ function ArticleLayout({
             </div>
 
             {/* ── Media ── */}
+            {precedingImage && (
+              <ImageWithFallback
+                src={precedingImage.src}
+                alt={precedingImage.alt}
+                className="mb-6 h-auto w-full rounded-xl"
+              />
+            )}
             <div className="rounded-xl overflow-hidden mb-8 md:mb-10">
               {youtubeId ? (
                 <div className="bg-black p-3 md:p-4">
@@ -160,13 +191,11 @@ function ArticleLayout({
                     </div>
                   )}
                 </div>
-              ) : (
-                <ImageWithFallback
-                  src={image}
-                  alt={imageAlt}
-                  className={containImage ? "h-auto w-full" : "w-full h-auto max-h-[480px] object-cover"}
-                />
-              )}
+              ) : imageLink ? (
+                <a href={imageLink} target="_blank" rel="noreferrer" aria-label={`${imageAlt} 원본 보기 (새 탭)`} className="block">
+                  {articleImage}
+                </a>
+              ) : articleImage}
             </div>
 
             {/* ── Body ── */}
@@ -245,6 +274,7 @@ function NoticeDetail({ id }: { id: number }) {
         ? "bg-[#1F4B43]/8 text-[#1F4B43]"
         : "bg-[#F0EDEA] text-[#7A8584]";
   const isJuneRegularMeeting = item.id === 11;
+  const isFoundingMeeting = item.id === FOUNDING_MEETING.id;
 
   return (
     <ArticleLayout
@@ -257,28 +287,16 @@ function NoticeDetail({ id }: { id: number }) {
         { label: formatNoticeDate(item.date) },
         { label: `조회 ${item.views}` },
       ]}
-      image={item.image}
-      imageAlt={item.title}
-      containImage={isJuneRegularMeeting}
+      image={isFoundingMeeting ? FOUNDING_MEETING_ANNOUNCEMENT : item.image}
+      imageAlt={isFoundingMeeting ? "창립총회 개최 공고문" : item.title}
+      imageLink={isFoundingMeeting ? FOUNDING_MEETING_ANNOUNCEMENT : undefined}
+      precedingImage={isFoundingMeeting ? { src: item.image, alt: "창립총회 개최 안내 포스터" } : undefined}
+      containImage={isJuneRegularMeeting || isFoundingMeeting}
       hasFile={item.hasFile}
+      attachment={isFoundingMeeting ? FOUNDING_MEETING_PROXY : undefined}
       footer={<PrevNextNav prev={prev} next={next} basePath="/community/notices" />}
     >
-      <p>{item.excerpt}</p>
-      {isJuneRegularMeeting ? (
-        <>
-          <p>이번 6월 정기모임은 맛있는 고기를 함께 구워 먹으며 조합의 현재와 앞으로의 이야기를 나누는 시간으로 준비했습니다.</p>
-          <p>일시: 2026년 6월 21일 일요일 오후 4시</p>
-          <p>장소: 횡성 고라데이마을(강원 횡성군 청일면 봉명로 375-1)</p>
-          <p>주요 프로그램: 정을 나누는 식탁, 조합현황 보고</p>
-          <p className="text-[#7A8584] text-sm">문의: 발기인대표 이재명 010-9435-0053</p>
-        </>
-      ) : (
-        <>
-          <p>해당 안내와 관련된 세부 사항은 조합 사무국으로 문의하시면 안내받으실 수 있습니다. 조합원 여러분의 양해와 협조를 부탁드립니다.</p>
-          <p>변경 사항이 있을 경우, 추가 공지를 통해 안내드리겠습니다. 항상 조합원 여러분의 건강과 안전을 최우선으로 생각하겠습니다.</p>
-          <p className="text-[#7A8584] text-sm">문의: 조합 사무국 (운영시간 내 전화 가능)</p>
-        </>
-      )}
+      <NoticeBody id={item.id} excerpt={item.excerpt} />
     </ArticleLayout>
   );
 }
@@ -309,10 +327,7 @@ function PressDetail({ id }: { id: number }) {
       imageAlt={item.title}
       footer={<PrevNextNav prev={prev} next={next} basePath="/community/press" />}
     >
-      <p>{item.excerpt}</p>
-      <p>이 기사에 대한 자세한 내용은 해당 언론사 웹사이트에서 원문을 확인하실 수 있습니다. 강원농산어촌의료사회적협동조합은 지역 의료 사각지대 해소를 위해 꾸준히 노력하고 있습니다.</p>
-      <p>조합 관계자는 "앞으로도 지역 주민과 함께 건강한 공동체를 만들어 나가겠다"며, "많은 분들의 관심과 응원이 큰 힘이 된다"고 전했다.</p>
-      <p className="text-[#7A8584] text-sm mt-4">※ 본 기사는 {item.source}에 게재된 내용을 바탕으로 작성되었습니다.</p>
+      <PressBody excerpt={item.excerpt} source={item.source} />
     </ArticleLayout>
   );
 }

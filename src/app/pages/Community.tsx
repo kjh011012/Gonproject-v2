@@ -10,6 +10,9 @@ import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { V, C } from "../components/shared";
 import juneRegularMeetingPoster from "../../assets/notices/june_regular_meeting.svg";
+import { FOUNDING_MEETING } from "../data/foundingMeeting";
+import { ArticlePreview } from "../components/ArticlePreview";
+import { NoticeBody } from "../components/NoticeBody";
 
 /* ─── Animation helpers ─── */
 const fadeUp = {
@@ -37,6 +40,7 @@ type TabKey = (typeof TABS)[number]["key"];
 
 /* ─── Mock data: 공지 ─── */
 export const NOTICES = [
+  FOUNDING_MEETING,
   { id: 11, type: "조합원" as const, title: "6월 정기모임 안내", date: "2026-06-21", views: 0, hasFile: false, pinned: true, excerpt: "6월 정기모임은 함께하는 식탁과 이야기 한마당으로 진행됩니다. 2026년 6월 21일 일요일 오후 4시, 횡성 고라데이마을에서 만나요.", image: juneRegularMeetingPoster },
   { id: 2, type: "전체" as const, title: "2026년 상반기 건강교실 수강생 모집", date: "2026-03-01", views: 389, hasFile: true, pinned: true, excerpt: "혈압·당뇨 자가관리, 스트레칭, 산림치유 등 다양한 건강교실 프로그램에 참여하세요. 조합원 무료.", image: "https://images.unsplash.com/photo-1758599879065-46fd59235166?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjBlZHVjYXRpb24lMjBjbGFzc3Jvb218ZW58MXx8fHwxNzcyOTU3NDEyfDA&ixlib=rb-4.1.0&q=80&w=1080" },
   { id: 7, type: "전체" as const, title: "조합원 혜택 안내 업데이트", date: "2026-02-10", views: 134, hasFile: false, pinned: false, excerpt: "건강교실 무료 수강, 방문진료 우선 예약 등 조합원 혜택이 새롭게 업데이트되었습니다.", image: "https://images.unsplash.com/photo-1765671778226-b2f158b07d08?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBlbGRlcmx5JTIwY29tbXVuaXR5JTIwZ2F0aGVyaW5nJTIwd2FybXxlbnwxfHx8fDE3NzI5NTc0MTR8MA&ixlib=rb-4.1.0&q=80&w=1080" },
@@ -324,7 +328,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
       <Anim key={`${noticeCat}-${search}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((n) => {
           const isVideo = n.type === "영상" && n.videoType === "youtube" && !!n.youtubeId;
-          const isPosterNotice = n.id === 11;
+          const isPosterNotice = n.id === 11 || n.id === FOUNDING_MEETING.id;
           const href = isVideo ? `https://youtu.be/${n.youtubeId}` : `/community/notices/${n.id}`;
           const title = isVideo ? (videoMeta[n.id]?.title || n.title) : n.title;
           const source = isVideo ? (videoMeta[n.id]?.source || n.source || "YouTube") : n.type;
@@ -333,8 +337,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
             ? { href, target: "_blank", rel: "noreferrer" as const }
             : { to: href };
 
-          return (
-            <motion.div key={n.id} variants={fadeUp}>
+          const noticeCard = (
               <CardTag {...cardProps} className="group flex w-full gap-5 text-left">
                 {/* Image / Video */}
                 <div className={`w-[42%] shrink-0 rounded-lg overflow-hidden aspect-[4/3] ${isPosterNotice ? "bg-[#F7F0D8]" : ""}`}>
@@ -374,6 +377,15 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
                   </div>
                 </div>
               </CardTag>
+          );
+
+          return (
+            <motion.div key={n.id} variants={fadeUp}>
+              {n.id === FOUNDING_MEETING.id ? (
+                <ArticlePreview title={n.title} body={<NoticeBody id={n.id} excerpt={n.excerpt} />}>
+                  {noticeCard}
+                </ArticlePreview>
+              ) : noticeCard}
             </motion.div>
           );
         })}

@@ -13,6 +13,7 @@ import {
 import { useSeniorMode } from "../SeniorModeContext";
 import { useAuth } from "../AuthContext";
 import { ScrollToTop } from "../ScrollToTop";
+import { NavbarBrand } from "../NavbarBrand";
 import { V, C } from "../shared";
 import logoImg from "../../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
 
@@ -94,21 +95,12 @@ export function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const [showOndolbom, setShowOndolbom] = useState(false);
   const megaMenuTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    const delayMs = 1000 + Math.floor(Math.random() * 2001);
-    const timerId = window.setTimeout(() => {
-      setShowOndolbom(true);
-    }, delayMs);
-    return () => window.clearTimeout(timerId);
   }, []);
 
   useEffect(() => { setMobileOpen(false); setHoveredNav(null); }, [location.pathname]);
@@ -155,83 +147,20 @@ export function PublicLayout() {
         <div className="relative w-full px-4 sm:px-8 lg:px-10">
           <div className="flex items-center justify-between h-16 lg:h-[68px]">
             {/* Logo */}
-            <Link to="/" className="hidden lg:flex items-center gap-2.5 shrink-0 group">
-              <div className="relative">
-                <img src={logoImg} alt={V.조합명_짧게} className="w-9 h-9 object-contain relative z-10" />
-                <div className={`absolute inset-0 rounded-full transition-all duration-300 ${transparent ? "bg-white/10 scale-110" : "bg-[#1F4B43]/5 scale-100"} group-hover:scale-125 group-hover:bg-[#1F4B43]/8`} />
-              </div>
-              <div className="flex flex-col">
-                <div
-                  className={`relative h-[1.5em] overflow-hidden transition-[width] duration-700 ${
-                    showOndolbom ? "w-[108px]" : "w-[320px]"
-                  }`}
-                >
-                  <span
-                    className={`absolute left-0 top-0 whitespace-nowrap text-sm tracking-tight transition-opacity duration-[1400ms] ${showOndolbom ? "opacity-0" : "opacity-100"} ${transparent ? "text-white" : "text-[#1F4B43]"}`}
-                    style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700, lineHeight: 1.2 }}
-                  >
-                    강원농산어촌의료복지사회적협동조합
-                  </span>
-                  <span
-                    className={`absolute left-0 top-0 whitespace-nowrap text-[24px] leading-none tracking-[-0.02em] transition-opacity duration-[1400ms] ${showOndolbom ? "opacity-100" : "opacity-0"} bg-clip-text text-transparent`}
-                    style={{
-                      fontFamily: "'Jua', 'Pretendard', sans-serif",
-                      fontWeight: 400,
-                      backgroundImage:
-                        "linear-gradient(90deg, #1A56C8 0%, #10A087 45%, #E7B11C 78%, #F3CC63 100%)",
-                      backgroundSize: "100% 100%",
-                      WebkitBackgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                      textShadow: "0 0 0.4px rgba(0,0,0,0.12)",
-                    }}
-                  >
-                    온돌봄
-                  </span>
-                </div>
-                <span
-                  className={`text-[10px] tracking-wider transition-all duration-500 ${
-                    scrolled ? "opacity-0 max-h-0" : "opacity-100 max-h-4"
-                  } ${transparent ? "text-white/40" : "text-[#999]"}`}
-                  style={{ fontWeight: 400 }}
-                >
-                  Rural Healthcare Cooperative
-                </span>
-              </div>
+            <Link
+              to="/"
+              aria-label="G온돌봄 홈페이지"
+              className="hidden shrink-0 rounded-lg px-2 py-1 lg:inline-flex"
+            >
+              <NavbarBrand onDarkBackground={transparent} />
             </Link>
 
             <Link
               to="/"
-              className="lg:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 max-w-[calc(100%-112px)]"
+              aria-label="G온돌봄 홈페이지"
+              className="absolute top-1/2 left-1/2 z-20 inline-flex max-w-[calc(100%-112px)] -translate-x-1/2 -translate-y-1/2 rounded-md px-1.5 py-1 lg:hidden"
             >
-              <img src={logoImg} alt={V.조합명_짧게} className="w-5 h-5 object-contain shrink-0" />
-              <span
-                className={`relative min-w-0 h-[1em] overflow-hidden transition-[width] duration-700 ${
-                  showOndolbom ? "w-[56px]" : "w-[148px]"
-                }`}
-              >
-                <span
-                  className={`absolute left-0 top-0 whitespace-nowrap text-[10px] leading-none tracking-[-0.045em] transition-opacity duration-[1400ms] ${showOndolbom ? "opacity-0" : "opacity-100"} ${
-                    transparent ? "text-white" : "text-[#1F4B43]"
-                  }`}
-                  style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}
-                >
-                  강원농산어촌의료복지사회적협동조합
-                </span>
-                <span
-                  className={`absolute left-0 top-0 whitespace-nowrap text-[10px] leading-none tracking-[-0.045em] transition-opacity duration-[1400ms] ${showOndolbom ? "opacity-100" : "opacity-0"} bg-clip-text text-transparent`}
-                  style={{
-                    fontFamily: "'Jua', 'Pretendard', sans-serif",
-                    fontWeight: 400,
-                    fontSize: "13px",
-                    letterSpacing: "-0.02em",
-                    backgroundImage:
-                      "linear-gradient(90deg, #1A56C8 0%, #159582 52%, #E8B021 82%, #F1C54A 100%)",
-                    textShadow: "0 0 0.3px rgba(0,0,0,0.12)",
-                  }}
-                >
-                  온돌봄
-                </span>
-              </span>
+              <NavbarBrand onDarkBackground={transparent} />
             </Link>
 
             {/* Desktop Nav */}

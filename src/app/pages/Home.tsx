@@ -17,7 +17,12 @@ import {
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { QuickMenuSection } from "../components/QuickMenuSection";
+import { FoundingMeetingPopup } from "../components/FoundingMeetingPopup";
+import { ArticlePreview } from "../components/ArticlePreview";
+import { NoticeBody } from "../components/NoticeBody";
+import { PressBody } from "../components/PressBody";
 import { HOME_QUICK_MENU_ITEMS } from "../data/homeQuickMenu";
+import { FOUNDING_MEETING } from "../data/foundingMeeting";
 import { NOTICES, PRESS } from "./Community";
 import mainHero1 from "../../assets/main_hero1.jpg";
 import mainHero3 from "../../assets/main_hero3.jpg";
@@ -516,6 +521,7 @@ export function HomePage() {
 
   return (
     <div className="bg-[#F5F2EA]">
+      <FoundingMeetingPopup />
       {/* ═══ HERO — quick menu sits at the bottom edge above the next section ═══ */}
       <section className="relative min-h-[100dvh]">
         <div className="absolute inset-0 overflow-hidden">
@@ -853,6 +859,7 @@ export function HomePage() {
                 >
                   {homeNoticeItems.map((n) => {
                     const isVideo = n.type === "영상" && n.videoType === "youtube" && !!n.youtubeId;
+                    const isFoundingMeeting = n.id === FOUNDING_MEETING.id;
                     const href = isVideo
                       ? `https://youtu.be/${n.youtubeId}`
                       : `/community/notices/${n.id}`;
@@ -862,7 +869,7 @@ export function HomePage() {
                     const source = isVideo
                       ? (homeNoticeVideoMeta[n.id]?.source || n.source || "YouTube")
                       : n.type;
-                    return isVideo ? (
+                    if (isVideo) return (
                     <a
                       key={n.id}
                       href={href}
@@ -890,16 +897,22 @@ export function HomePage() {
                         </div>
                       </div>
                     </a>
-                    ) : (
+                    );
+
+                    const noticeLink = (
                     <Link key={n.id} to={href} className="group flex gap-4">
                       <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <ImageWithFallback src={n.image} alt={n.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                        <ImageWithFallback
+                          src={n.image}
+                          alt={n.title}
+                          className={`w-full h-full object-cover ${isFoundingMeeting ? "object-[center_20%]" : ""}`}
+                        />
                       </div>
                       <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
                         <div>
                           <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{n.type}</span>
                           <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{n.title}</h4>
-                          <p className="text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 hidden sm:block">{n.excerpt}</p>
+                          <p className={`text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 ${isFoundingMeeting ? "" : "hidden sm:block"}`}>{n.excerpt}</p>
                         </div>
                         <div className="flex items-center gap-3 mt-2 text-[11px] text-[#ABABAB]">
                           <span>{n.date}</span>
@@ -907,6 +920,12 @@ export function HomePage() {
                         </div>
                       </div>
                     </Link>
+                    );
+
+                    return (
+                      <ArticlePreview key={n.id} title={n.title} body={<NoticeBody id={n.id} excerpt={n.excerpt} />}>
+                        {noticeLink}
+                      </ArticlePreview>
                     );
                   })}
                 </motion.div>
@@ -1010,9 +1029,10 @@ export function HomePage() {
                       </div>
                     </a>
                     ) : (
-                    <Link key={a.id} to={href} className="group flex gap-4">
+                    <ArticlePreview key={a.id} title={a.title} body={<PressBody excerpt={a.excerpt} source={a.source} />}>
+                    <Link to={href} className="group flex gap-4">
                       <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <ImageWithFallback src={a.image} alt={a.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                        <ImageWithFallback src={a.image} alt={a.title} className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
                         <div>
@@ -1026,6 +1046,7 @@ export function HomePage() {
                         </div>
                       </div>
                     </Link>
+                    </ArticlePreview>
                     );
                   })}
                 </motion.div>
