@@ -62,7 +62,7 @@ export function Hero() {
                 className={`text-white/90 ${isSenior ? "text-[15px]" : "text-[13px]"}`}
                 style={{ fontWeight: 600 }}
               >
-                강원 농산어촌 의료사회적 협동조합
+                (가칭)G온돌봄 의료복지사회적협동조합
               </p>
             </div>
           </motion.div>
@@ -196,7 +196,7 @@ export function Hero() {
                   <img src={logoImg} alt="G온돌봄" className="w-10 h-10 object-contain" />
                 </div>
                 <div>
-                  <p className="text-[#1A2332]" style={{ fontWeight: 700 }}>강원 농산어촌 의료사회적 협동조합</p>
+                  <p className="text-[#1A2332]" style={{ fontWeight: 700 }}>(가칭)G온돌봄 의료복지사회적협동조합</p>
                   <p className="text-xs tracking-wider text-[#1A2332]/40">Gangwon Rural Community Healthcare Social Cooperative</p>
                 </div>
               </div>

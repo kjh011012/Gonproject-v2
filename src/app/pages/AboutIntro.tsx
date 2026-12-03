@@ -10,7 +10,7 @@ import mobileInfo3 from "../../assets/mobile_infor_3.png";
 import mobileInfo4 from "../../assets/mobile_info_4.png";
 
 const HERO_TOP = aboutMainImage;
-const INTRO_TITLE = "강원 농산어촌 의료 복지 사회적 협동조합을 소개 합니다";
+const INTRO_TITLE = "(가칭)G온돌봄 의료복지사회적협동조합을 소개합니다";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -41,7 +41,7 @@ export function AboutIntroPage() {
           className="mb-8"
         >
           <figure className="relative w-full overflow-hidden bg-[#10211D]">
-            <ImageWithFallback src={HERO_TOP} alt="강원 농산어촌 의료 복지 사회적 협동조합 소개 배너" className="h-[210px] w-full object-cover object-[center_34%] md:h-[500px] md:object-[center_36%]" />
+            <ImageWithFallback src={HERO_TOP} alt="(가칭)G온돌봄 의료복지사회적협동조합 소개 배너" className="h-[210px] w-full object-cover object-[center_34%] md:h-[500px] md:object-[center_36%]" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
           </figure>
         </motion.div>

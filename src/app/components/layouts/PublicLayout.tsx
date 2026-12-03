@@ -15,7 +15,6 @@ import { useAuth } from "../AuthContext";
 import { ScrollToTop } from "../ScrollToTop";
 import { NavbarBrand } from "../NavbarBrand";
 import { V, C } from "../shared";
-import logoImg from "../../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
 
 /* ─── Navigation Structure ─── */
 const NAV_ITEMS = [
@@ -423,18 +422,13 @@ export function PublicLayout() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
             {/* Brand */}
             <div className="lg:col-span-1">
-              <div className="flex items-center gap-2 mb-4">
-                <img src={logoImg} alt={V.조합명_짧게} className="w-8 h-8 object-contain" />
-                <span className="text-white text-lg" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>
-                  강원농산어촌의료복지사회적협동조합
-                </span>
+              <div className="footer-brand mb-4">
+                <NavbarBrand onDarkBackground />
+                <span className="sr-only">{V.조합명}</span>
               </div>
               <p className="text-sm text-white/40 leading-relaxed mb-4">
                 주민이 주인이 되어 만드는<br />
                 비영리 의료·돌봄 공동체
-              </p>
-              <p className="text-xs text-white/20">
-                {V.조합명}
               </p>
             </div>
 

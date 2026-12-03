@@ -38,6 +38,15 @@
   filter: drop-shadow(0 0 1px rgb(255 255 255 / 60%));
 }
 
+.footer-brand .navbar-brand {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.footer-brand .navbar-brand__label {
+  min-width: 0;
+}
+
 .navbar-brand__stroke {
   stroke-dasharray: 1;
   animation: navbar-brand-draw ease-out both;

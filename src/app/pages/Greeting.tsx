@@ -120,7 +120,7 @@ export function GreetingPage() {
               <div className="mt-10 pt-8 border-t border-[#E5E5E5] text-right">
                 <p className="text-[#777] mb-5">2026. 5.</p>
                 <p className="text-[#1F2623] leading-relaxed" style={{ fontWeight: 700 }}>
-                  G온돌봄(강원농산어촌의료복지사회적협동조합)<br />
+                  (가칭)G온돌봄 의료복지사회적협동조합<br />
                   발기인 대표 이 재 명
                 </p>
               </div>

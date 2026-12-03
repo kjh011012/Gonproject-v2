@@ -59,7 +59,7 @@ const TIMELINE = [
 const VIDEOS = [
   {
     id: 1,
-    title: "강원농산어촌의료사회적협동조합 소개 영상",
+    title: "(가칭)G온돌봄 의료복지사회적협동조합 소개 영상",
     desc: "우리 조합이 왜, 어떻게 만들어졌는지를 담은 소개 영상입니다.",
     type: "youtube" as const,
     youtubeId: "dQw4w9WgXcQ", // 실제 YouTube 영상 ID로 교체
@@ -228,7 +228,7 @@ export function AboutPage() {
                     <Lightbulb className="w-full h-full text-[#C87C5A]" strokeWidth={1.8} />
                     <span className="absolute text-[0.38em] text-[#C87C5A]" style={{ fontWeight: 900, marginTop: "-0.15em" }}>?</span>
                   </span>
-                  강원 농산어촌 의료 복지사회적 협동조합이란?
+                  (가칭)G온돌봄 의료복지사회적협동조합이란?
                 </h2>
               </div>
 
