@@ -346,7 +346,7 @@ export function AdminOpsConsolePage() {
                         <td className="px-3 py-3">
                           <StatusBadge status={statusLabel(row.status)} />
                           {row.priority === "urgent" && (
-                            <Badge variant="accent" className="ml-1"><AlertTriangle size={11} /> 긴급</Badge>
+                            <Badge variant="accent"><AlertTriangle size={11} /> 긴급</Badge>
                           )}
                         </td>
                         <td className="px-3 py-3 text-gray-500 hidden xl:table-cell">{row.staffId ? staffNameById.get(row.staffId) || `#${row.staffId}` : "미배정"}</td>

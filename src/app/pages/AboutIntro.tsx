@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
+import type { Variants } from "motion/react";
 import { ArrowRight, Building, CheckCircle2, Heart, Lightbulb, Shield, Stethoscope } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import introPoster2 from "../../assets/desktop_info.png";
-import aboutMainImage from "../../assets/img_about/about_main.JPG";
+import aboutMainImage from "../../assets/img_about/about_main.JPG?url";
 import mobileInfo1 from "../../assets/mobile_info_1.png";
 import mobileInfo2 from "../../assets/mobile_info_2.png";
 import mobileInfo3 from "../../assets/mobile_infor_3.png";
@@ -12,7 +13,7 @@ import mobileInfo4 from "../../assets/mobile_info_4.png";
 const HERO_TOP = aboutMainImage;
 const INTRO_TITLE = "(가칭)G온돌봄 의료복지사회적협동조합을 소개합니다";
 
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };

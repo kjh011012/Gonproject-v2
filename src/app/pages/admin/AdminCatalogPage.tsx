@@ -517,7 +517,7 @@ export function AdminCatalogPage() {
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         title={editing ? "서비스 항목 수정" : "서비스 항목 추가"}
-        size="xl"
+        size="md"
         footer={(
           <>
             <button onClick={() => setEditorOpen(false)} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 cursor-pointer">취소</button>

@@ -4,20 +4,15 @@ import {
   ArrowLeft, ChevronLeft, ChevronRight, Share2, Paperclip,
   Eye, Clock, MapPin, BookOpen,
 } from "lucide-react";
+import { PostViews } from "../components/PostViews";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { FOUNDING_MEETING, FOUNDING_MEETING_ANNOUNCEMENT, FOUNDING_MEETING_PROXY } from "../data/foundingMeeting";
-import { NoticeBody } from "../components/NoticeBody";
-import { PressBody } from "../components/PressBody";
-import {
-  NOTICES, NOTICE_TYPE_COLORS,
-  PRESS,
-  HEALTH_POSTS,
-  COOP_ARTICLES,
-  DAILY_ENTRIES, MOOD_MAP,
-} from "./Community";
+import { useSeniorMode } from "../components/SeniorModeContext";
+import { usePostView, usePublicPost } from "../hooks/public/usePosts";
+import { mediaUrl, postDate, postImage } from "../lib/api/posts";
+import type { Board } from "../lib/api/posts";
+import { COOP_ARTICLES, DAILY_ENTRIES, MOOD_MAP } from "./Community";
 
 /* ─── Types ─── */
-type ContentType = "notices" | "press" | "health" | "coop" | "daily";
 
 /* ─── Helpers ─── */
 const serif = { fontFamily: "'Noto Serif KR', serif" };
@@ -46,7 +41,6 @@ function ArticleLayout({
   youtubeUrl,
   verticalVideo = false,
   containImage = false,
-  hasFile,
   attachment,
   children,
   footer,
@@ -56,7 +50,7 @@ function ArticleLayout({
   badge: string;
   badgeClassName?: string;
   title: string;
-  metaItems: { label: string }[];
+  metaItems: { label?: string; views?: number }[];
   image: string;
   imageAlt: string;
   imageLink?: string;
@@ -65,19 +59,18 @@ function ArticleLayout({
   youtubeUrl?: string;
   verticalVideo?: boolean;
   containImage?: boolean;
-  hasFile?: boolean;
-  attachment?: { url: string; filename: string };
+  attachment?: { url: string; label: string };
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
   const navigate = useNavigate();
-  const articleImage = (
+  const articleImage = image ? (
     <ImageWithFallback
       src={image}
       alt={imageAlt}
       className={containImage ? "h-auto w-full" : "w-full h-auto max-h-[480px] object-cover"}
     />
-  );
+  ) : null;
 
   return (
     <div className="contents">
@@ -127,7 +120,7 @@ function ArticleLayout({
                 {metaItems.map((m, i) => (
                   <span key={i} className="flex items-center gap-1.5">
                     {i > 0 && <span className="text-[#D6CCBC] mx-0.5">·</span>}
-                    {m.label}
+                    {m.views === undefined ? m.label : <PostViews count={m.views} />}
                   </span>
                 ))}
                 <span className="text-[#D6CCBC] mx-0.5">·</span>
@@ -140,22 +133,11 @@ function ArticleLayout({
                 {attachment ? (
                   <a
                     href={attachment.url}
-                    download={attachment.filename}
                     className="ml-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#1F4B43] px-3 text-sm font-semibold text-white hover:bg-[#2F6C64]"
                   >
-                    <Paperclip size={16} aria-hidden="true" /> 위임장 내려받기 (HWP)
+                    <Paperclip size={16} aria-hidden="true" /> {attachment.label}
                   </a>
-                ) : hasFile && (
-                  <>
-                    <span className="text-[#D6CCBC] mx-0.5">·</span>
-                    <button
-                      onClick={() => alert("첨부파일 다운로드는 준비 중입니다.")}
-                      className="flex items-center gap-1 text-[#999] hover:text-[#1F4B43] transition-colors cursor-pointer"
-                    >
-                      <Paperclip size={13} /> 첨부파일
-                    </button>
-                  </>
-                )}
+                ) : null}
               </div>
             </div>
 
@@ -167,7 +149,7 @@ function ArticleLayout({
                 className="mb-6 h-auto w-full rounded-xl"
               />
             )}
-            <div className="rounded-xl overflow-hidden mb-8 md:mb-10">
+            {(youtubeId || image) && <div className="rounded-xl overflow-hidden mb-8 md:mb-10">
               {youtubeId ? (
                 <div className="bg-black p-3 md:p-4">
                   <iframe
@@ -196,7 +178,7 @@ function ArticleLayout({
                   {articleImage}
                 </a>
               ) : articleImage}
-            </div>
+            </div>}
 
             {/* ── Body ── */}
             <div className="text-[#4A5553] leading-[1.95] space-y-6 text-[15px] md:text-base" style={serif}>
@@ -256,122 +238,60 @@ function PrevNextNav({
   );
 }
 
-/* ═══════════════════════════════════════════════
-   DETAIL: 공지사항
-   ═══════════════════════════════════════════════ */
-function NoticeDetail({ id }: { id: number }) {
-  const item = NOTICES.find((n) => n.id === id);
-  if (!item) return <NotFoundMessage backTo="/notices" label="공지사항" />;
+const PUBLIC_BOARD = {
+  notices: { board: "notices", backTo: "/notices", label: "공지사항" },
+  press: { board: "media-docs", backTo: "/community/press", label: "언론보도" },
+  health: { board: "events", backTo: "/community", label: "건강활동" },
+} satisfies Record<string, { board: Board; backTo: string; label: string }>;
 
-  const idx = NOTICES.findIndex((n) => n.id === id);
-  const prev = idx > 0 ? NOTICES[idx - 1] : null;
-  const next = idx < NOTICES.length - 1 ? NOTICES[idx + 1] : null;
+function PublishedDetail({ id, type }: { id: number; type: keyof typeof PUBLIC_BOARD }) {
+  const { board, backTo, label } = PUBLIC_BOARD[type];
+  const { isSenior } = useSeniorMode();
+  const query = usePublicPost(board, id);
+  const post = query.data;
+  const views = usePostView(board, post);
 
-  const typeBadgeClass =
-    item.type === "긴급"
-      ? "bg-[#C87C5A]/10 text-[#C87C5A]"
-      : item.type === "조합원"
-        ? "bg-[#1F4B43]/8 text-[#1F4B43]"
-        : "bg-[#F0EDEA] text-[#7A8584]";
-  const isJuneRegularMeeting = item.id === 11;
-  const isFoundingMeeting = item.id === FOUNDING_MEETING.id;
+  if (query.missing) return <NotFoundMessage backTo={backTo} label={label} />;
+  if (query.error) return <div className="p-8 text-center text-[#7A8584]" role="alert">
+    {query.error} <button onClick={query.retry} className="underline">다시 시도</button>
+  </div>;
+  if (!post) return <p role="status" className="p-8 text-center text-[#7A8584]">게시물을 불러오는 중…</p>;
 
+  const media = postImage(post);
+  const extra = post.extraImage ? mediaUrl(post.extraImage) : undefined;
+  const posterNotice = board === "notices" && [11, 12].includes(post.id);
+  const video = post.kind === "video" && post.videoId;
+  const date = postDate(post);
+  const body = (isSenior && post.contentSenior) || post.contentNormal || post.summaryNormal;
   return (
     <ArticleLayout
-      backTo="/notices"
-      backLabel="공지사항 목록"
-      badge={item.type}
-      badgeClassName={typeBadgeClass}
-      title={item.title}
+      backTo={backTo}
+      backLabel={`${label} 목록`}
+      badge={post.source || post.category}
+      badgeClassName={post.category === "긴급" ? "bg-[#C87C5A]/10 text-[#C87C5A]" : "bg-[#1F4B43]/8 text-[#1F4B43]"}
+      title={post.title}
       metaItems={[
-        { label: formatNoticeDate(item.date) },
-        { label: `조회 ${item.views}` },
+        { label: type === "notices" && date ? formatNoticeDate(date) : date },
+        { views: views ?? post.viewCount },
+        ...(post.reportDate ? [{ label: `보도일 ${post.reportDate}` }] : []),
+        ...(post.eventDate ? [{ label: `행사일 ${post.eventDate}${post.eventTime ? ` ${post.eventTime}` : ""}` }] : []),
+        ...(post.location ? [{ label: post.location }] : []),
+        ...(post.eventDate && post.recruitStatus !== "안내만" ? [{ label: post.recruitStatus }] : []),
       ]}
-      image={isFoundingMeeting ? FOUNDING_MEETING_ANNOUNCEMENT : item.image}
-      imageAlt={isFoundingMeeting ? "창립총회 개최 공고문" : item.title}
-      imageLink={isFoundingMeeting ? FOUNDING_MEETING_ANNOUNCEMENT : undefined}
-      precedingImage={isFoundingMeeting ? { src: item.image, alt: "창립총회 개최 안내 포스터" } : undefined}
-      containImage={isJuneRegularMeeting || isFoundingMeeting}
-      hasFile={item.hasFile}
-      attachment={isFoundingMeeting ? FOUNDING_MEETING_PROXY : undefined}
-      footer={<PrevNextNav prev={prev} next={next} basePath="/community/notices" />}
+      image={posterNotice && extra ? extra : media}
+      imageAlt={posterNotice && extra ? "공고문" : post.title}
+      imageLink={posterNotice ? extra : undefined}
+      precedingImage={posterNotice && extra && media ? { src: media, alt: post.title } : undefined}
+      containImage={posterNotice}
+      youtubeId={video || undefined}
+      youtubeUrl={video ? `https://www.youtube.com/watch?v=${post.videoId}` : undefined}
+      verticalVideo={type === "health" && post.id === 7}
+      attachment={post.attachmentUpload ? { url: mediaUrl(post.attachmentUpload), label: post.id === 12 && board === "notices" ? "위임장 내려받기" : "첨부파일 내려받기" } : undefined}
+      footer={<PrevNextNav prev={post.prev ?? null} next={post.next ?? null} basePath={`/community/${type}`} />}
     >
-      <NoticeBody id={item.id} excerpt={item.excerpt} />
-    </ArticleLayout>
-  );
-}
-
-/* ═══════════════════════════════════════════════
-   DETAIL: 언론보도
-   ═══════════════════════════════════════════════ */
-function PressDetail({ id }: { id: number }) {
-  const item = PRESS.find((p) => p.id === id);
-  if (!item) return <NotFoundMessage backTo="/community/press" label="언론보도" />;
-
-  const idx = PRESS.findIndex((p) => p.id === id);
-  const prev = idx > 0 ? PRESS[idx - 1] : null;
-  const next = idx < PRESS.length - 1 ? PRESS[idx + 1] : null;
-
-  return (
-    <ArticleLayout
-      backTo="/community/press"
-      backLabel="언론보도 목록"
-      badge={item.source}
-      badgeClassName="bg-[#1F4B43]/8 text-[#1F4B43]"
-      title={item.title}
-      metaItems={[
-        { label: item.date },
-        { label: item.category },
-      ]}
-      image={item.image}
-      imageAlt={item.title}
-      footer={<PrevNextNav prev={prev} next={next} basePath="/community/press" />}
-    >
-      <PressBody excerpt={item.excerpt} source={item.source} />
-    </ArticleLayout>
-  );
-}
-
-/* ═══════════════════════════════════════════════
-   DETAIL: 건강활동 및 모임
-   ═══════════════════════════════════════════════ */
-function HealthDetail({ id }: { id: number }) {
-  const item = HEALTH_POSTS.find((p) => p.id === id);
-  if (!item) return <NotFoundMessage backTo="/community" label="건강활동" />;
-
-  const idx = HEALTH_POSTS.findIndex((p) => p.id === id);
-  const prev = idx > 0 ? HEALTH_POSTS[idx - 1] : null;
-  const next = idx < HEALTH_POSTS.length - 1 ? HEALTH_POSTS[idx + 1] : null;
-
-  return (
-    <ArticleLayout
-      backTo="/community"
-      backLabel="건강활동 목록"
-      badge={item.cat}
-      badgeClassName="bg-[#1F4B43]/8 text-[#1F4B43]"
-      title={item.title}
-      metaItems={[
-        { label: item.date },
-        { label: `조회 ${item.views}` },
-        ...(item.dday ? [{ label: item.dday }] : []),
-      ]}
-      image={item.image}
-      imageAlt={item.title}
-      youtubeId={item.videoType === "youtube" ? item.youtubeId : undefined}
-      youtubeUrl={item.videoType === "youtube" ? item.youtubeUrl : undefined}
-      verticalVideo={item.videoType === "youtube"}
-      footer={<PrevNextNav prev={prev} next={next} basePath="/community/health" />}
-    >
-      <p>{item.excerpt}</p>
-      {item.videoType === "youtube" ? (
-        <p>영상 재생이 원활하지 않으면 영상 아래의 YouTube에서 재생하기 버튼을 눌러 확인해 주세요.</p>
-      ) : (
-        <>
-          <p>참여를 희망하시는 조합원께서는 사무국으로 연락해 주시기 바랍니다. 선착순으로 접수되며, 정원 초과 시 대기 등록이 가능합니다.</p>
-          <p>건강활동 프로그램은 조합원이라면 누구나 무료로 참여하실 수 있습니다. 비조합원의 경우 소정의 참가비가 발생할 수 있으며, 조합 가입 후 참여하시면 더욱 다양한 혜택을 누리실 수 있습니다.</p>
-          <p>지난 프로그램 참가자들의 만족도는 평균 4.7/5.0으로 매우 높았으며, "이웃과 함께 건강을 챙길 수 있어 좋다", "전문가의 지도를 받을 수 있어 안심"이라는 후기가 많았습니다.</p>
-        </>
-      )}
+      <p className="whitespace-pre-wrap break-words">{body}</p>
+      {!posterNotice && extra && <ImageWithFallback src={extra} alt={post.title} className="rounded-xl w-full h-auto" />}
+      {post.externalUrl && <p><a href={post.externalUrl} target="_blank" rel="noreferrer" className="underline text-[#1F4B43]">원문 보기</a></p>}
     </ArticleLayout>
   );
 }
@@ -507,13 +427,11 @@ export function CommunityDetailPage() {
     return <NotFoundMessage backTo="/community" label="커뮤니티" />;
   }
 
-  switch (type as ContentType) {
+  switch (type) {
     case "notices":
-      return <NoticeDetail id={numId} />;
     case "press":
-      return <PressDetail id={numId} />;
     case "health":
-      return <HealthDetail id={numId} />;
+      return <PublishedDetail key={`${type}/${numId}`} id={numId} type={type} />;
     case "coop":
       return <CoopDetail id={numId} />;
     case "daily":

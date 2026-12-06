@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import { Badge } from "../../components/admin/AdminBadge";
 import { AdminDetailPanel, DetailField } from "../../components/admin/AdminDetailPanel";
 import { AdminModal } from "../../components/admin/AdminModal";

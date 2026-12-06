@@ -3,15 +3,14 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Menu, X, Phone, Mail, MapPin, Eye, PhoneCall,
-  ChevronDown, ChevronRight, Heart, Shield, LogIn,
-  LogOut as LogOutIcon, User, ArrowRight,
+  ChevronDown, ChevronRight, Heart, LogIn,
+  ArrowRight,
   Building2, Clock, Network, Users, Map,
   Megaphone, Newspaper, Activity, BookOpen,
   Stethoscope, Home as HomeIcon, BriefcaseMedical, FileHeart,
   HandHeart, Gift, UserPlus, MessageCircle,
 } from "lucide-react";
 import { useSeniorMode } from "../SeniorModeContext";
-import { useAuth } from "../AuthContext";
 import { ScrollToTop } from "../ScrollToTop";
 import { NavbarBrand } from "../NavbarBrand";
 import { V, C } from "../shared";
@@ -90,7 +89,6 @@ export function PublicLayout() {
   const navigate = useNavigate();
   const isHome = location.pathname === "/";
   const { isSenior, toggleSenior } = useSeniorMode();
-  const { isLoggedIn, userName, login, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -283,26 +281,16 @@ export function PublicLayout() {
                 조합원 가입
                 <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
               </Link>
-              {isLoggedIn ? (
-                <div className="flex items-center gap-1.5 ml-1">
-                  <Link to="/admin" className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs transition-colors ${transparent ? "text-white/70 hover:text-white" : "text-[#777] hover:text-[#1F4B43] hover:bg-[#F5F5F5]"}`} style={{ fontWeight: 500 }}>
-                    <Shield size={12} />관리자
-                  </Link>
-                  <button onClick={logout} className={`flex items-center gap-1 px-2 py-1.5 rounded-full text-xs cursor-pointer transition-colors ${transparent ? "text-white/50 hover:text-white" : "text-[#AAA] hover:text-[#666]"}`} style={{ fontWeight: 500 }}>
-                    <LogOutIcon size={11} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => login("관리자")}
-                  className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs cursor-pointer transition-colors ${
-                    transparent ? "text-white/50 hover:text-white" : "text-[#AAA] hover:text-[#666]"
-                  }`}
-                  style={{ fontWeight: 500 }}
-                >
-                  <LogIn size={12} />
-                </button>
-              )}
+              <Link
+                to="/admin"
+                aria-label="관리자 로그인"
+                className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-xs transition-colors ${
+                  transparent ? "text-white/50 hover:text-white" : "text-[#AAA] hover:text-[#666]"
+                }`}
+                style={{ fontWeight: 500 }}
+              >
+                <LogIn size={12} />
+              </Link>
             </div>
 
             {/* Mobile actions */}
@@ -365,23 +353,14 @@ export function PublicLayout() {
                   >
                     <Heart size={16} />후원하기
                   </Link>
-                  {isLoggedIn ? (
-                    <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-[#F9F8F5]">
-                      <span className="text-sm text-[#555]" style={{ fontWeight: 500 }}>{userName}님</span>
-                      <div className="flex gap-2">
-                        <Link to="/admin" onClick={() => setMobileOpen(false)} className="text-xs text-[#1F4B43]" style={{ fontWeight: 500 }}>관리자</Link>
-                        <button onClick={() => { logout(); setMobileOpen(false); }} className="text-xs text-[#999] cursor-pointer">로그아웃</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => { login("관리자"); setMobileOpen(false); }}
-                      className="block w-full text-center px-4 py-3 rounded-xl bg-[#F9F8F5] text-[#555] cursor-pointer"
-                      style={{ fontWeight: 500 }}
-                    >
-                      로그인
-                    </button>
-                  )}
+                  <Link
+                    to="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="block w-full text-center px-4 py-3 rounded-xl bg-[#F9F8F5] text-[#555]"
+                    style={{ fontWeight: 500 }}
+                  >
+                    로그인
+                  </Link>
                 </div>
               </div>
             </motion.div>

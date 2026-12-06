@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
 import { motion } from "motion/react";
+import type { Variants } from "motion/react";
 import { Globe, Phone, MapPin, PhoneCall, ArrowRight } from "lucide-react";
 import logoImg from "../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
 import mainHero1 from "../../assets/main_hero1.jpg";
@@ -11,7 +12,7 @@ const HERO_IMAGE = mainHero1;
  *  Hero — Desktop: 좌우 분할 / Mobile: 이미지 배경 + 오버레이
  * ═══════════════════════════════════════════════════ */
 
-const containerVariants = {
+const containerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -19,7 +20,7 @@ const containerVariants = {
   },
 };
 
-const itemVariants = {
+const itemVariants: Variants = {
   hidden: { y: 24, opacity: 0 },
   visible: {
     y: 0,

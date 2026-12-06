@@ -2,6 +2,7 @@ import { V } from "../components/shared";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
+import type { Variants } from "motion/react";
 import {
   ArrowRight,
   Heart,
@@ -15,15 +16,15 @@ import {
   Activity,
 } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
+import { PostViews } from "../components/PostViews";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { QuickMenuSection } from "../components/QuickMenuSection";
 import { FoundingMeetingPopup } from "../components/FoundingMeetingPopup";
 import { ArticlePreview } from "../components/ArticlePreview";
-import { NoticeBody } from "../components/NoticeBody";
-import { PressBody } from "../components/PressBody";
+import { postDate, postImage } from "../lib/api/posts";
+import type { Post } from "../lib/api/posts";
+import { PublicPostFeedback, usePublicPosts } from "../hooks/public/usePosts";
 import { HOME_QUICK_MENU_ITEMS } from "../data/homeQuickMenu";
-import { FOUNDING_MEETING } from "../data/foundingMeeting";
-import { NOTICES, PRESS } from "./Community";
 import mainHero1 from "../../assets/main_hero1.jpg";
 import mainHero3 from "../../assets/main_hero3.jpg";
 
@@ -55,7 +56,7 @@ const IMG = {
 };
 
 /* ─── Helpers ─── */
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: {
     opacity: 1,
@@ -209,30 +210,39 @@ function highlightTitleLine(line: string, slideIndex: number) {
   );
 }
 
-/* ─── Daily stories ─── */
-const DAILY_STORIES = [
-  {
-    title: "봄나들이 산책 모임 첫 날",
-    excerpt:
-      "오늘 처음 산책 모임에 참여하신 김 어르신의 환한 미소.",
-    image: IMG.elderly,
-    date: "2026.03.05",
-  },
-  {
-    title: "G온돌봄 건강교실현장",
-    excerpt:
-      "혈압 관리 강좌에 30여 명의 조합원이 참여했습니다.",
-    image: IMG.community,
-    date: "2026.03.02",
-  },
-  {
-    title: "겨울철 방문진료 이야기",
-    excerpt:
-      "눈 덮인 마을, 의료진이 직접 찾아간 따뜻한 이야기.",
-    image: IMG.village,
-    date: "2026.02.25",
-  },
-];
+function HomePostCard({ post, senior, path }: { post: Post; senior: boolean; path: string }) {
+  const isVideo = post.kind === "video" && Boolean(post.videoId);
+  const foundingNotice = post.board === "notices" && post.id === 12;
+  const summary = senior ? post.summarySenior || post.summaryNormal : post.summaryNormal;
+  const image = postImage(post);
+  const card = (
+    <Link to={`${path}/${post.id}`} className="group flex gap-4">
+      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3] bg-[#F7F2E8]">
+        {isVideo ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${post.videoId}?autoplay=1&mute=1&loop=1&playlist=${post.videoId}&controls=0&rel=0&playsinline=1`}
+            title={post.title} loading="lazy" tabIndex={-1}
+            allow="autoplay; encrypted-media; picture-in-picture" className="pointer-events-none h-full w-full border-0"
+          />
+        ) : image && <ImageWithFallback src={image} alt={post.title}
+          className={`w-full h-full object-cover ${foundingNotice ? "object-[center_20%]" : ""}`} />}
+      </div>
+      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
+        <div>
+          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{post.source || (isVideo ? "영상" : post.category)}</span>
+          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{post.title}</h4>
+          <p className={`text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 ${foundingNotice ? "" : "hidden sm:block"}`}>{summary}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-[#ABABAB]">
+          <span>{postDate(post)}</span>
+          <PostViews count={post.viewCount} />
+          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>{isVideo ? "영상 보기" : "보기"} <ArrowRight size={10} /></span>
+        </div>
+      </div>
+    </Link>
+  );
+  return isVideo ? card : <ArticlePreview title={post.title} body={<p>{summary}</p>}>{card}</ArticlePreview>;
+}
 
 /* ─── FAQ ─── */
 const FAQ_DATA = [
@@ -308,13 +318,7 @@ export function HomePage() {
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroScrollY, setHeroScrollY] = useState(0);
   const [homeNoticeTab, setHomeNoticeTab] = useState<"일반" | "영상">("일반");
-  const [homeNoticeVideoMeta, setHomeNoticeVideoMeta] = useState<
-    Record<number, { title: string; source: string }>
-  >({});
   const [homePressTab, setHomePressTab] = useState<"일반" | "영상">("일반");
-  const [homePressVideoMeta, setHomePressVideoMeta] = useState<
-    Record<number, { title: string; source: string }>
-  >({});
   const [selectedVideoId, setSelectedVideoId] = useState(
     HOME_VIDEO_PLAYLIST[0].id,
   );
@@ -350,94 +354,6 @@ export function HomePage() {
     }, 5000);
 
     return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const videoItems = NOTICES.filter(
-      (item) => item.videoType === "youtube" && item.youtubeId,
-    );
-
-    const loadVideoMeta = async () => {
-      const entries = await Promise.all(
-        videoItems.map(async (item) => {
-          const watchUrl = `https://www.youtube.com/watch?v=${item.youtubeId}`;
-          try {
-            const res = await fetch(
-              `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
-            );
-            if (!res.ok) {
-              return [item.id, { title: item.title, source: item.source || "YouTube" }] as const;
-            }
-            const data = (await res.json()) as {
-              title?: string;
-              author_name?: string;
-            };
-            return [
-              item.id,
-              {
-                title: data.title?.trim() || item.title,
-                source: data.author_name?.trim() || item.source || "YouTube",
-              },
-            ] as const;
-          } catch {
-            return [item.id, { title: item.title, source: item.source || "YouTube" }] as const;
-          }
-        }),
-      );
-
-      if (!active) return;
-      setHomeNoticeVideoMeta(Object.fromEntries(entries));
-    };
-
-    loadVideoMeta();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const videoItems = PRESS.filter(
-      (item) => item.videoType === "youtube" && item.youtubeId,
-    );
-
-    const loadVideoMeta = async () => {
-      const entries = await Promise.all(
-        videoItems.map(async (item) => {
-          const watchUrl = `https://www.youtube.com/watch?v=${item.youtubeId}`;
-          try {
-            const res = await fetch(
-              `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
-            );
-            if (!res.ok) {
-              return [item.id, { title: item.title, source: item.source }] as const;
-            }
-            const data = (await res.json()) as {
-              title?: string;
-              author_name?: string;
-            };
-            return [
-              item.id,
-              {
-                title: data.title?.trim() || item.title,
-                source: data.author_name?.trim() || item.source,
-              },
-            ] as const;
-          } catch {
-            return [item.id, { title: item.title, source: item.source }] as const;
-          }
-        }),
-      );
-
-      if (!active) return;
-      setHomePressVideoMeta(Object.fromEntries(entries));
-    };
-
-    loadVideoMeta();
-    return () => {
-      active = false;
-    };
   }, []);
 
   useEffect(() => {
@@ -491,19 +407,9 @@ export function HomePage() {
   const selectedVideo =
     HOME_VIDEO_PLAYLIST.find((item) => item.id === selectedVideoId) ??
     HOME_VIDEO_PLAYLIST[0];
-  const homeNoticeItems = NOTICES.filter((item) => {
-    if (homeNoticeTab === "영상") return item.type === "영상";
-    return item.type !== "영상";
-  }).slice(0, 2);
-  const homePressItems = PRESS.filter((item) => {
-    if (homePressTab === "영상") return item.category === "영상";
-    return (
-      item.category === "사회" ||
-      item.category === "건강" ||
-      item.category === "지역" ||
-      item.category === "의료"
-    );
-  }).slice(0, 2);
+  const homeNotices = usePublicPosts("notices", { home: true, kind: homeNoticeTab === "영상" ? "video" : "general" });
+  const homePress = usePublicPosts("media-docs", { home: true, kind: homePressTab === "영상" ? "video" : "general" });
+  const dailyStories = usePublicPosts("events", { home: true });
   const filteredVideoList = HOME_VIDEO_PLAYLIST.filter(
     (item) => item.type === videoTab,
   );
@@ -802,9 +708,9 @@ export function HomePage() {
         <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
           <AnimSection className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
             {/* ── 좌측: 공지사항 ── */}
-            <motion.div variants={fadeUp}>
+            <motion.div variants={fadeUp} role="region" aria-labelledby="home-notices-title">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>공지사항</h2>
+                <h2 id="home-notices-title" className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>공지사항</h2>
                 <div className="flex items-center gap-5">
                   <div className="flex items-center gap-3">
                     {(["일반", "영상"] as const).map((tab, idx) => {
@@ -817,6 +723,7 @@ export function HomePage() {
                           <button
                             type="button"
                             onClick={() => setHomeNoticeTab(tab)}
+                            aria-pressed={active}
                             className="group relative inline-flex h-9 items-center cursor-pointer px-1 text-[13px] leading-none tracking-[0.02em]"
                             style={{
                               fontWeight: active ? 700 : 500,
@@ -843,7 +750,7 @@ export function HomePage() {
                     })}
                   </div>
                   <span className="text-[#CEC6BB] text-[13px]">|</span>
-                  <Link to="/notices" className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
+                  <Link to={homeNoticeTab === "영상" ? "/notices?kind=video" : "/notices"} className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
                     전체보기 <ChevronRightIcon size={14} className="group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 </div>
@@ -857,85 +764,16 @@ export function HomePage() {
                   transition={{ duration: 0.28, ease: "easeOut" }}
                   className="space-y-6"
                 >
-                  {homeNoticeItems.map((n) => {
-                    const isVideo = n.type === "영상" && n.videoType === "youtube" && !!n.youtubeId;
-                    const isFoundingMeeting = n.id === FOUNDING_MEETING.id;
-                    const href = isVideo
-                      ? `https://youtu.be/${n.youtubeId}`
-                      : `/community/notices/${n.id}`;
-                    const title = isVideo
-                      ? (homeNoticeVideoMeta[n.id]?.title || n.title)
-                      : n.title;
-                    const source = isVideo
-                      ? (homeNoticeVideoMeta[n.id]?.source || n.source || "YouTube")
-                      : n.type;
-                    if (isVideo) return (
-                    <a
-                      key={n.id}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group flex gap-4"
-                    >
-                      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <iframe
-                          src={`https://www.youtube.com/embed/${n.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${n.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
-                          title={title}
-                          allow="autoplay; encrypted-media; picture-in-picture"
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
-                        <div>
-                          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{source}</span>
-                          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{title}</h4>
-                          <p className="text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 hidden sm:block">{n.excerpt}</p>
-                        </div>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-[#ABABAB]">
-                          <span>{n.date}</span>
-                          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>영상 보기 <ArrowRight size={10} /></span>
-                        </div>
-                      </div>
-                    </a>
-                    );
-
-                    const noticeLink = (
-                    <Link key={n.id} to={href} className="group flex gap-4">
-                      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <ImageWithFallback
-                          src={n.image}
-                          alt={n.title}
-                          className={`w-full h-full object-cover ${isFoundingMeeting ? "object-[center_20%]" : ""}`}
-                        />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
-                        <div>
-                          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{n.type}</span>
-                          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{n.title}</h4>
-                          <p className={`text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 ${isFoundingMeeting ? "" : "hidden sm:block"}`}>{n.excerpt}</p>
-                        </div>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-[#ABABAB]">
-                          <span>{n.date}</span>
-                          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>보기 <ArrowRight size={10} /></span>
-                        </div>
-                      </div>
-                    </Link>
-                    );
-
-                    return (
-                      <ArticlePreview key={n.id} title={n.title} body={<NoticeBody id={n.id} excerpt={n.excerpt} />}>
-                        {noticeLink}
-                      </ArticlePreview>
-                    );
-                  })}
+                  <PublicPostFeedback query={homeNotices} />
+                  {homeNotices.items.map((post) => <HomePostCard key={post.id} post={post} senior={isSenior} path="/community/notices" />)}
                 </motion.div>
               </AnimatePresence>
             </motion.div>
 
             {/* ── 우측: 언론보도 ── */}
-            <motion.div variants={fadeUp}>
+            <motion.div variants={fadeUp} role="region" aria-labelledby="home-press-title">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>언론보도</h2>
+                <h2 id="home-press-title" className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>언론보도</h2>
                 <div className="flex items-center gap-5">
                   <div className="flex items-center gap-3">
                     {(["일반", "영상"] as const).map((tab, idx) => {
@@ -948,6 +786,7 @@ export function HomePage() {
                           <button
                             type="button"
                             onClick={() => setHomePressTab(tab)}
+                            aria-pressed={active}
                             className="group relative inline-flex h-9 items-center cursor-pointer px-1 text-[13px] leading-none tracking-[0.02em]"
                             style={{
                               fontWeight: active ? 700 : 500,
@@ -975,7 +814,7 @@ export function HomePage() {
                     })}
                   </div>
                   <span className="text-[#CEC6BB] text-[13px]">|</span>
-                  <Link to="/community/press" className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
+                  <Link to={homePressTab === "영상" ? "/community/press?kind=video" : "/community/press"} className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
                     전체보기 <ChevronRightIcon size={14} className="group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 </div>
@@ -989,66 +828,8 @@ export function HomePage() {
                   transition={{ duration: 0.28, ease: "easeOut" }}
                   className="space-y-6"
                 >
-                  {homePressItems.map((a) => {
-                    const isVideo = a.category === "영상" && a.videoType === "youtube" && !!a.youtubeId;
-                    const href = isVideo
-                      ? `https://youtu.be/${a.youtubeId}`
-                      : `/community/press/${a.id}`;
-                  const title = isVideo
-                    ? (homePressVideoMeta[a.id]?.title || a.title)
-                    : a.title;
-                  const source = isVideo
-                    ? (homePressVideoMeta[a.id]?.source || a.source)
-                    : a.source;
-                    return isVideo ? (
-                    <a
-                      key={a.id}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group flex gap-4"
-                    >
-                      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <iframe
-                          src={`https://www.youtube.com/embed/${a.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${a.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
-                          title={title}
-                          allow="autoplay; encrypted-media; picture-in-picture"
-                          className="h-full w-full"
-                        />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
-                        <div>
-                          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{source}</span>
-                          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{title}</h4>
-                          <p className="text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 hidden sm:block">{a.excerpt}</p>
-                        </div>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-[#ABABAB]">
-                          <span>{a.date}</span>
-                          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>영상 보기 <ArrowRight size={10} /></span>
-                        </div>
-                      </div>
-                    </a>
-                    ) : (
-                    <ArticlePreview key={a.id} title={a.title} body={<PressBody excerpt={a.excerpt} source={a.source} />}>
-                    <Link to={href} className="group flex gap-4">
-                      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                        <ImageWithFallback src={a.image} alt={a.title} className="w-full h-full object-cover" />
-                      </div>
-                      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
-                        <div>
-                          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{a.source}</span>
-                          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{a.title}</h4>
-                          <p className="text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 hidden sm:block">{a.excerpt}</p>
-                        </div>
-                        <div className="flex items-center gap-3 mt-2 text-[11px] text-[#ABABAB]">
-                          <span>{a.date}</span>
-                          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>보기 <ArrowRight size={10} /></span>
-                        </div>
-                      </div>
-                    </Link>
-                    </ArticlePreview>
-                    );
-                  })}
+                  <PublicPostFeedback query={homePress} />
+                  {homePress.items.map((post) => <HomePostCard key={post.id} post={post} senior={isSenior} path="/community/press" />)}
                 </motion.div>
               </AnimatePresence>
             </motion.div>
@@ -1075,7 +856,7 @@ export function HomePage() {
                   </p>
                 </div>
                 <Link
-                  to="/community/daily"
+                  to="/community"
                   className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline"
                   style={{ fontWeight: 600 }}
                 >
@@ -1086,23 +867,26 @@ export function HomePage() {
                   />
                 </Link>
               </div>
+              <PublicPostFeedback query={dailyStories} />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {DAILY_STORIES.map((story) => (
+                {dailyStories.items.map((story) => (
                   <motion.div
-                    key={story.title}
+                    key={story.id}
                     variants={fadeUp}
                     className="group cursor-pointer overflow-hidden rounded-xl border border-[#E5ECEA] bg-[#FCFDFC] p-3 transition-all hover:border-[#D4E1DC] hover:bg-white"
                   >
-                    <div className="relative overflow-hidden rounded-lg aspect-[4/3]">
-                      <ImageWithFallback
-                        src={story.image}
+                    <Link to={`/community/health/${story.id}`} className="block">
+                    <div className="relative overflow-hidden rounded-lg aspect-[4/3] bg-[#F7F2E8]">
+                      {postImage(story) && <ImageWithFallback
+                        src={postImage(story)}
                         alt={story.title}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />
+                      />}
                     </div>
                     <div className="px-1 pb-1 pt-3">
-                      <p className="mb-1 text-[11px] text-[#95A1A0]">
-                        {story.date}
+                      <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[#95A1A0]">
+                        <span>{postDate(story)}{story.category && ` · ${story.category}`}</span>
+                        <PostViews count={story.viewCount} />
                       </p>
                       <h3
                         className="mb-1.5 text-[15px] leading-snug text-[#1F2623] transition-colors group-hover:text-[#1F4B43]"
@@ -1111,7 +895,7 @@ export function HomePage() {
                         {story.title}
                       </h3>
                       <p className="line-clamp-2 text-[13px] leading-relaxed text-[#7F8B89]">
-                        {story.excerpt}
+                        {isSenior ? story.summarySenior || story.summaryNormal : story.summaryNormal}
                       </p>
                       <div className="mt-2.5 flex items-center gap-1 text-[11px] text-[#7A8584]">
                         <span style={{ fontWeight: 500 }}>보기</span>
@@ -1121,6 +905,7 @@ export function HomePage() {
                         />
                       </div>
                     </div>
+                  </Link>
                   </motion.div>
                 ))}
               </div>

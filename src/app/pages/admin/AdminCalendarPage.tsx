@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../lib/api/client";
 import { Fragment, useMemo, useState } from "react";
 import { CalendarDays, Download, Loader2, Plus } from "lucide-react";
 import { Badge, StatusBadge } from "../../components/admin/AdminBadge";
@@ -158,7 +159,7 @@ export function AdminCalendarPage() {
   };
 
   const exportCsv = () => {
-    const base = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+    const base = API_BASE_URL;
     const q = new URLSearchParams();
     q.set("view", view);
     q.set("target_date", targetDate);

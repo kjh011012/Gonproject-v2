@@ -1,21 +1,22 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
+import type { Variants } from "motion/react";
 import {
   ChevronRight, Search, Eye, Clock, Bell, Paperclip,
   ArrowRight, Users, Heart, Newspaper,
   BookOpen, Camera, MapPin,
 } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
+import { PostViews } from "../components/PostViews";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { V, C } from "../components/shared";
-import juneRegularMeetingPoster from "../../assets/notices/june_regular_meeting.svg";
-import { FOUNDING_MEETING } from "../data/foundingMeeting";
+import { POST_CATEGORIES, postDate, postImage } from "../lib/api/posts";
+import { PublicPostFeedback, PublicPostPagination, usePublicPosts } from "../hooks/public/usePosts";
 import { ArticlePreview } from "../components/ArticlePreview";
-import { NoticeBody } from "../components/NoticeBody";
 
 /* ─── Animation helpers ─── */
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
@@ -37,48 +38,6 @@ const TABS = [
   { key: "daily", label: "조합원 이야기", icon: Camera },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
-
-/* ─── Mock data: 공지 ─── */
-export const NOTICES = [
-  FOUNDING_MEETING,
-  { id: 11, type: "조합원" as const, title: "6월 정기모임 안내", date: "2026-06-21", views: 0, hasFile: false, pinned: true, excerpt: "6월 정기모임은 함께하는 식탁과 이야기 한마당으로 진행됩니다. 2026년 6월 21일 일요일 오후 4시, 횡성 고라데이마을에서 만나요.", image: juneRegularMeetingPoster },
-  { id: 2, type: "전체" as const, title: "2026년 상반기 건강교실 수강생 모집", date: "2026-03-01", views: 389, hasFile: true, pinned: true, excerpt: "혈압·당뇨 자가관리, 스트레칭, 산림치유 등 다양한 건강교실 프로그램에 참여하세요. 조합원 무료.", image: "https://images.unsplash.com/photo-1758599879065-46fd59235166?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjBlZHVjYXRpb24lMjBjbGFzc3Jvb218ZW58MXx8fHwxNzcyOTU3NDEyfDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 7, type: "전체" as const, title: "조합원 혜택 안내 업데이트", date: "2026-02-10", views: 134, hasFile: false, pinned: false, excerpt: "건강교실 무료 수강, 방문진료 우선 예약 등 조합원 혜택이 새롭게 업데이트되었습니다.", image: "https://images.unsplash.com/photo-1765671778226-b2f158b07d08?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBlbGRlcmx5JTIwY29tbXVuaXR5JTIwZ2F0aGVyaW5nJTIwd2FybXxlbnwxfHx8fDE3NzI5NTc0MTR8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 8, type: "전체" as const, title: "개인정보처리방침 개정 안내", date: "2026-02-05", views: 89, hasFile: true, pinned: false, excerpt: "개인정보보호법 개정에 따라 개인정보처리방침이 일부 변경되었습니다.", image: "https://images.unsplash.com/photo-1604218118561-4bc4427d1e7e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkb2N1bWVudCUyMHBvbGljeSUyMHBhcGVyd29yayUyMG9mZmljaWFsfGVufDF8fHx8MTc3Mjk1NzQxNHww&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 9, type: "영상" as const, title: "영상 제목 불러오는 중...", date: "2026-03-12", views: 318, hasFile: false, pinned: false, excerpt: "공지 영상으로 조합의 최근 안내와 주요 소식을 확인하세요.", image: "https://i.ytimg.com/vi/LIuJvfrinAk/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "LIuJvfrinAk", source: "YouTube" },
-  { id: 10, type: "영상" as const, title: "영상 제목 불러오는 중...", date: "2026-03-09", views: 276, hasFile: false, pinned: false, excerpt: "현장 소식과 함께 공지사항을 영상으로 전달드립니다.", image: "https://i.ytimg.com/vi/39xaoB5Uai4/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "39xaoB5Uai4", source: "YouTube" },
-];
-export const NOTICE_TYPE_COLORS: Record<string, string> = {
-  "긴급": "bg-[#C87C5A]/12 text-[#C87C5A]",
-  "조합원": "bg-[#1F4B43]/10 text-[#1F4B43]",
-  "전체": "bg-[#F0F0F0] text-[#999]",
-  "영상": "bg-[#2F6C64]/12 text-[#2F6C64]",
-};
-
-/* ─── Mock data: 언론보도 ─── */
-export const PRESS = [
-  { id: 1, source: "강원일보", title: "강원 산간 오지 의료 사각지대, 사회적 협동조합이 해법 될까", date: "2026.03.06", excerpt: "(가칭)G온돌봄 의료복지사회적협동조합이 올해 상반기 밝음의원 개원을 앞두고 조합원 모집에 나섰다. 의료 접근이 어려운 농산어촌 주민들에게 1차 의료를 제공하겠다는 목표로, 지역 주민들의 큰 관심을 받고 있다.", category: "사회", image: "https://images.unsplash.com/photo-1771411068495-814e1b8a8eef?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBydXJhbCUyMHZpbGxhZ2UlMjB3aW50ZXIlMjBzbm93fGVufDF8fHx8MTc3Mjk1NzQxMnww&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 2, source: "한겨레", title: "농촌 고령화 시대, 커뮤니티케어의 새 모델 — 강원 사례", date: "2026.02.28", excerpt: "고령 인구 비율이 40%를 넘는 강원 산간 지역에서 주민 주도형 의료 협동조합이 출범했다. 방문진료, 건강교실, 돌봄 서비스를 하나로 묶어 '마을이 돌보는 의료'를 실현하겠다는 포부다.", category: "건강", image: "https://images.unsplash.com/photo-1765671778226-b2f158b07d08?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBlbGRlcmx5JTIwY29tbXVuaXR5JTIwZ2F0aGVyaW5nJTIwd2FybXxlbnwxfHx8fDE3NzI5NTc0MTR8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 3, source: "KBS 강원", title: "[영상] \"병원 가려면 버스 두 번 타야 해요\" — 오지 마을 의료 현실", date: "2026.02.20", excerpt: "강원도 산간 마을 주민 김모 씨(78)는 가장 가까운 병원까지 왕복 3시간이 걸린다. 의료 협동조합의 방문진료 서비스가 시작되면 이런 불편이 크게 줄어들 전망이다.", category: "지역", image: "https://images.unsplash.com/photo-1742106850780-fbcc50b1ef5f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydXJhbCUyMGhlYWx0aGNhcmUlMjBtZWRpY2FsJTIwY2xpbmljJTIwdmlzaXR8ZW58MXx8fHwxNzcyOTU3NDE4fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 4, source: "메디게이트", title: "의료 사각지대 해소 위한 사회적 협동조합, 강원에서 첫 삽", date: "2026.02.15", excerpt: "의료 전문 매체가 (가칭)G온돌봄 의료복지사회적협동조합의 설립 배경과 운영 계획을 심층 분석했다. 1차 의료기관 부족, 고령화, 교통 불편 등 복합 문제를 주민 참여형 모델로 풀어가는 시도로 주목받고 있다.", category: "의료", image: "https://images.unsplash.com/photo-1582510246824-e89d845cd3f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxuZXdzcGFwZXIlMjBwcmVzcyUyMG1lZGlhJTIwam91cm5hbGlzdHxlbnwxfHx8fDE3NzI5NTc0MTR8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 5, source: "연합뉴스", title: "강원 농촌 의료협동조합, 조합원 500명 돌파… \"기대 이상 호응\"", date: "2026.02.08", excerpt: "설립 초기 목표였던 조합원 300명을 넘어 500명을 돌파했다는 소식이 전해졌다. 지역 주민뿐 아니라 타 지역 출향민들의 응원 가입도 이어지고 있다.", category: "사회", image: "https://images.unsplash.com/photo-1590649681928-4b179f773bd5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxvZmZpY2UlMjBtZWV0aW5nJTIwY29vcGVyYXRpdmUlMjB3b3Jrc3BhY2V8ZW58MXx8fHwxNzcyOTU3NDEzfDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 10, source: "국민일보", title: "의료복지사회적협동조합 관련 보도", date: "2026.03.17", excerpt: "강원 농산어촌 지역의 의료 접근성 문제와 주민 참여형 의료복지 모델을 조명한 기사입니다. 조합의 활동 배경과 지역사회 반응을 함께 다룹니다.", category: "사회", image: "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1080", externalUrl: "https://n.news.naver.com/article/005/0001833447?lfrom=kakao" },
-  { id: 6, source: "YouTube", title: "영상 제목 불러오는 중...", date: "2026.03.10", excerpt: "의료복지사회적협동조합의 활동과 지역 의료 현장을 영상으로 담았습니다.", category: "영상", image: "https://i.ytimg.com/vi/nm_xdY6_0cY/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "nm_xdY6_0cY" },
-  { id: 7, source: "YouTube", title: "영상 제목 불러오는 중...", date: "2026.03.08", excerpt: "조합의 비전과 주민 참여형 의료복지 모델을 소개하는 영상입니다.", category: "영상", image: "https://i.ytimg.com/vi/HUBfBPQ3f8M/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "HUBfBPQ3f8M" },
-  { id: 8, source: "YouTube", title: "영상 제목 불러오는 중...", date: "2026.03.05", excerpt: "현장 사례 중심으로 의료사협의 역할과 변화를 설명합니다.", category: "영상", image: "https://i.ytimg.com/vi/gIpZzzZpRx8/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "gIpZzzZpRx8" },
-  { id: 9, source: "YouTube", title: "영상 제목 불러오는 중...", date: "2026.03.02", excerpt: "지역 돌봄과 방문의료가 어떻게 연결되는지 실제 사례를 통해 보여줍니다.", category: "영상", image: "https://i.ytimg.com/vi/I3ZePgcHWiE/mqdefault.jpg", videoType: "youtube" as const, youtubeId: "I3ZePgcHWiE" },
-];
-
-/* ─── Mock data: 건강활동 및 모임 ─── */
-export const HEALTH_POSTS = [
-  { id: 7, cat: "건강모임", title: "3월 정기모임", excerpt: "G온돌봄 3월 정기모임 현장 영상입니다.", date: "2026.03.15", views: 0, image: "https://i.ytimg.com/vi/3FDlhL4Iazo/hq2.jpg", videoType: "youtube" as const, youtubeId: "3FDlhL4Iazo", youtubeUrl: "https://www.youtube.com/shorts/3FDlhL4Iazo" },
-  { id: 1, cat: "건강모임", title: "봄맞이 건강걷기 대회 참가자 모집", excerpt: "강원의 아름다운 산길을 함께 걸으며 건강을 챙기세요. 초보자도 참여 가능하며, 완주 시 건강 수첩과 기념품을 드립니다.", date: "2026.03.05", views: 234, dday: "D-12", image: "https://images.unsplash.com/photo-1552666146-a8b42692780a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzZW5pb3IlMjBlbGRlcmx5JTIwd2Fsa2luZyUyMHBhcmslMjBzdW5yaXNlJTIwcGVhY2VmdWx8ZW58MXx8fHwxNzcyODk0Mzk1fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 2, cat: "건강활동", title: "혈압·당뇨 자가관리 교실 개강", excerpt: "전문 의료진과 함께 만성질환 관리법을 배워보세요. 매주 화요일, 총 8회 과정으로 운영됩니다.", date: "2026.03.01", views: 189, dday: "D-5", image: "https://images.unsplash.com/photo-1758599879065-46fd59235166?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjB3b3Jrc2hvcCUyMGNsYXNzcm9vbXxlbnwxfHx8fDE3NzI5NTEzNjd8MA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 3, cat: "사진/후기", title: "겨울 방문진료 후기 — 따뜻한 손길", excerpt: "눈 내리는 산골 마을에서 의료진의 방문이 큰 위안이 되었습니다.", date: "2026.02.20", views: 312, image: "https://images.unsplash.com/photo-1771411068337-dce562770ca7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxydXJhbCUyMGtvcmVhbiUyMHZpbGxhZ2UlMjBtb3VudGFpbiUyMG1vcm5pbmd8ZW58MXx8fHwxNzcyOTUxMzY1fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 4, cat: "건강모임", title: "산림치유 프로그램 — 숲에서 쉬는 하루", excerpt: "강원의 깊은 숲속에서 마음과 몸의 회복을 경험하세요.", date: "2026.02.15", views: 178, image: "https://images.unsplash.com/photo-1664071186356-4276ad9a022a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBzZW5pb3IlMjBzdHJldGNoaW5nJTIweYogYSUyMG91dGRvb3J8ZW58MXx8fHwxNzcyOTUxMzY4fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 5, cat: "행사", title: "2026 정기총회 참여 안내", excerpt: "조합원이라면 누구나 참석하실 수 있습니다.", date: "2026.02.10", views: 267, image: "https://images.unsplash.com/photo-1630251800800-cfc688e27a3b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBlbGRlcmx5JTIwY29tbXVuaXR5JTIwaGVhbHRoJTIwZXhlcmNpc2V8ZW58MXx8fHwxNzcyOTUxMzY1fDA&ixlib=rb-4.1.0&q=80&w=1080" },
-  { id: 6, cat: "건강활동", title: "스트레칭 교실 — 매주 수요일", excerpt: "관절 건강과 유연성을 위한 쉬운 스트레칭 프로그램.", date: "2026.02.05", views: 145, image: "https://images.unsplash.com/photo-1555069855-e580a9adbf43?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjBjb29wZXJhdGl2ZSUyMG1lZXRpbmclMjBkaXZlcnNlJTIwcGVvcGxlfGVufDF8fHx8MTc3Mjg5NDM5NHww&ixlib=rb-4.1.0&q=80&w=1080" },
-];
 
 /* ─── Mock data: 조합 ─── */
 export const COOP_ARTICLES = [
@@ -109,67 +68,18 @@ export const MOOD_MAP: Record<string, { emoji: string; color: string }> = {
 
 /* ─── 공지 탭 (수평 카드 아카이브 스타일) ─── */
 function NoticesTab({ isSenior }: { isSenior: boolean }) {
-  const [noticeCat, setNoticeCat] = useState("전체");
+  const [params] = useSearchParams();
+  const [noticeCat, setNoticeCat] = useState(params.get("kind") === "video" ? "영상" : "전체");
   const [search, setSearch] = useState("");
   const [noticeMobileCatOpen, setNoticeMobileCatOpen] = useState(false);
   const noticeMobileCatRef = useRef<HTMLDivElement>(null);
-  const [videoMeta, setVideoMeta] = useState<
-    Record<number, { title: string; source: string }>
-  >({});
-  const NOTICE_CATS = ["전체", "긴급", "조합원", "영상"];
-
-  const filtered = NOTICES.filter((n) => {
-    if (noticeCat !== "전체" && n.type !== noticeCat) return false;
-    const q = search.trim();
-    if (!q) return true;
-    return [n.title, n.excerpt, n.type, n.source || ""].some((field) =>
-      field.includes(q),
-    );
+  const [page, setPage] = useState(1);
+  const NOTICE_CATS = ["전체", "일반", "긴급", "조합원", "영상"];
+  const query = usePublicPosts("notices", {
+    page, q: search, kind: noticeCat === "영상" ? "video" : noticeCat === "전체" ? undefined : "general",
+    category: ["긴급", "조합원"].includes(noticeCat) ? noticeCat : undefined,
   });
-
-  useEffect(() => {
-    let active = true;
-    const videoItems = NOTICES.filter(
-      (item) => item.videoType === "youtube" && item.youtubeId,
-    );
-
-    const loadVideoMeta = async () => {
-      const entries = await Promise.all(
-        videoItems.map(async (item) => {
-          const watchUrl = `https://www.youtube.com/watch?v=${item.youtubeId}`;
-          try {
-            const res = await fetch(
-              `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
-            );
-            if (!res.ok) {
-              return [item.id, { title: item.title, source: item.source || "YouTube" }] as const;
-            }
-            const data = (await res.json()) as {
-              title?: string;
-              author_name?: string;
-            };
-            return [
-              item.id,
-              {
-                title: data.title?.trim() || item.title,
-                source: data.author_name?.trim() || item.source || "YouTube",
-              },
-            ] as const;
-          } catch {
-            return [item.id, { title: item.title, source: item.source || "YouTube" }] as const;
-          }
-        }),
-      );
-
-      if (!active) return;
-      setVideoMeta(Object.fromEntries(entries));
-    };
-
-    loadVideoMeta();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const filtered = query.items;
 
   useEffect(() => {
     if (!noticeMobileCatOpen) return;
@@ -190,7 +100,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
   }, [noticeMobileCatOpen]);
 
   const formatDate = (d: string) => {
-    if (d.includes(".")) return d;
+    if (!d || d.includes(".")) return d;
     const [y, m, dd] = d.split("-");
     return `${y}년 ${parseInt(m)}월 ${parseInt(dd)}일`;
   };
@@ -207,7 +117,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
                   <div className="w-px h-4 bg-[#D6CCBC]/60 mx-1" />
                 ) : null}
                 <button
-                  onClick={() => setNoticeCat(cat)}
+                  onClick={() => { setNoticeCat(cat); setPage(1); }}
                   className="relative px-4 py-2 cursor-pointer group"
                 >
                   <span
@@ -240,7 +150,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="공지 검색"
               placeholder="검색..."
               className="w-full pl-9 pr-4 py-2.5 bg-transparent border-b border-[#D6CCBC] text-sm focus:outline-none focus:border-[#1F4B43] transition-colors placeholder:text-[#C0B8A8]"
             />
@@ -283,7 +193,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
                           key={cat}
                           type="button"
                           onClick={() => {
-                            setNoticeCat(cat);
+                            setNoticeCat(cat); setPage(1);
                             setNoticeMobileCatOpen(false);
                           }}
                           className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors ${
@@ -308,7 +218,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="공지 검색"
               placeholder="검색..."
               className="w-full pl-9 pr-4 py-2.5 bg-transparent border-b border-[#D6CCBC] text-sm focus:outline-none focus:border-[#1F4B43] transition-colors placeholder:text-[#C0B8A8]"
             />
@@ -316,41 +226,30 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-[#7A8584]" style={{ fontFamily: "'Noto Serif KR', serif" }}>
-            검색 결과가 없습니다.
-          </p>
-        </div>
-      ) : null}
+      <PublicPostFeedback query={query} emptyMessage="검색 결과가 없습니다." />
 
       {/* 2-column horizontal card grid */}
       <Anim key={`${noticeCat}-${search}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((n) => {
-          const isVideo = n.type === "영상" && n.videoType === "youtube" && !!n.youtubeId;
-          const isPosterNotice = n.id === 11 || n.id === FOUNDING_MEETING.id;
-          const href = isVideo ? `https://youtu.be/${n.youtubeId}` : `/community/notices/${n.id}`;
-          const title = isVideo ? (videoMeta[n.id]?.title || n.title) : n.title;
-          const source = isVideo ? (videoMeta[n.id]?.source || n.source || "YouTube") : n.type;
-          const CardTag = isVideo ? "a" : Link;
-          const cardProps = isVideo
-            ? { href, target: "_blank", rel: "noreferrer" as const }
-            : { to: href };
-
+          const isVideo = n.kind === "video" && !!n.videoId;
+          const isPosterNotice = n.id === 11 || n.id === 12;
+          const title = n.title;
+          const summary = isSenior ? n.summarySenior || n.summaryNormal : n.summaryNormal;
+          const source = isVideo ? n.source || "영상" : n.category;
           const noticeCard = (
-              <CardTag {...cardProps} className="group flex w-full gap-5 text-left">
+              <Link to={`/community/notices/${n.id}`} className="group flex w-full gap-5 text-left">
                 {/* Image / Video */}
                 <div className={`w-[42%] shrink-0 rounded-lg overflow-hidden aspect-[4/3] ${isPosterNotice ? "bg-[#F7F0D8]" : ""}`}>
                   {isVideo ? (
                     <iframe
-                      src={`https://www.youtube.com/embed/${n.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${n.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                      src={`https://www.youtube.com/embed/${n.videoId}?autoplay=1&mute=1&loop=1&playlist=${n.videoId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                       title={title}
-                      allow="autoplay; encrypted-media; picture-in-picture"
-                      className="h-full w-full border-0"
+                      allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" tabIndex={-1}
+                      className="pointer-events-none h-full w-full border-0"
                     />
-                  ) : (
+                  ) : postImage(n) && (
                     <ImageWithFallback
-                      src={n.image}
+                      src={postImage(n)}
                       alt={title}
                       className={`w-full h-full transition-transform duration-700 ${isPosterNotice ? "object-contain" : "object-cover group-hover:scale-105"}`}
                     />
@@ -366,23 +265,24 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
                       {title}
                     </h4>
                     <p className="text-[#8C8C8C] text-[13px] leading-relaxed line-clamp-2">
-                      {n.excerpt}
+                      {summary}
                     </p>
                   </div>
-                  <div className="flex items-center gap-4 mt-3 text-[12px] text-[#ABABAB]">
-                    <span>{formatDate(n.date)}</span>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-[12px] text-[#ABABAB]">
+                    <span>{formatDate(postDate(n))}</span>
+                    <PostViews count={n.viewCount} />
                     <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>
                       {isVideo ? "영상 보기" : "이야기 보기"} <ArrowRight size={12} />
                     </span>
                   </div>
                 </div>
-              </CardTag>
+              </Link>
           );
 
           return (
             <motion.div key={n.id} variants={fadeUp}>
-              {n.id === FOUNDING_MEETING.id ? (
-                <ArticlePreview title={n.title} body={<NoticeBody id={n.id} excerpt={n.excerpt} />}>
+              {n.id === 12 ? (
+                <ArticlePreview title={n.title} body={<p>{summary}</p>}>
                   {noticeCard}
                 </ArticlePreview>
               ) : noticeCard}
@@ -390,60 +290,25 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
           );
         })}
       </Anim>
+      <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
 }
 
 /* ─── 언론보도 탭 (수평 카드 아카이브 스타일) ─── */
 function PressTab({ isSenior }: { isSenior: boolean }) {
-  const [pressCat, setPressCat] = useState("전체");
+  const [params] = useSearchParams();
+  const [pressCat, setPressCat] = useState(params.get("kind") === "video" ? "영상" : "전체");
   const [pressSearch, setPressSearch] = useState("");
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
   const mobileCatRef = useRef<HTMLDivElement>(null);
-  const [videoMeta, setVideoMeta] = useState<Record<number, { title: string; source: string }>>({});
-  const PRESS_CATS = ["전체", ...Array.from(new Set(PRESS.map((p) => p.category)))];
-  const filtered = PRESS.filter((p) => {
-    if (pressCat !== "전체" && p.category !== pressCat) return false;
-    const q = pressSearch.trim();
-    if (!q) return true;
-    return [p.title, p.excerpt, p.source].some((field) => field.includes(q));
+  const [page, setPage] = useState(1);
+  const PRESS_CATS = ["전체", "일반", "영상", ...POST_CATEGORIES["media-docs"]];
+  const query = usePublicPosts("media-docs", {
+    page, q: pressSearch, kind: pressCat === "영상" ? "video" : pressCat === "일반" ? "general" : undefined,
+    category: POST_CATEGORIES["media-docs"].includes(pressCat) ? pressCat : undefined,
   });
-
-  useEffect(() => {
-    let active = true;
-    const videoItems = PRESS.filter((item) => item.videoType === "youtube" && item.youtubeId);
-    const loadVideoMeta = async () => {
-      const metaEntries = await Promise.all(
-        videoItems.map(async (item) => {
-          const watchUrl = `https://www.youtube.com/watch?v=${item.youtubeId}`;
-          try {
-            const res = await fetch(
-              `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`,
-            );
-            if (!res.ok) {
-              return [item.id, { title: item.title, source: item.source }] as const;
-            }
-            const data = (await res.json()) as { title?: string; author_name?: string };
-            return [
-              item.id,
-              {
-                title: data.title?.trim() || item.title,
-                source: data.author_name?.trim() || item.source,
-              },
-            ] as const;
-          } catch {
-            return [item.id, { title: item.title, source: item.source }] as const;
-          }
-        }),
-      );
-      if (!active) return;
-      setVideoMeta(Object.fromEntries(metaEntries));
-    };
-    loadVideoMeta();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const filtered = query.items;
 
   useEffect(() => {
     if (!mobileCatOpen) return;
@@ -473,7 +338,7 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
             <div key={cat} className="flex items-center">
               {idx > 0 && <div className="w-px h-4 bg-[#D6CCBC]/60 mx-1" />}
               <button
-                onClick={() => setPressCat(cat)}
+                onClick={() => { setPressCat(cat); setPage(1); }}
                 className="relative px-4 py-2 cursor-pointer group"
               >
                 <span
@@ -532,7 +397,7 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
                           key={cat}
                           type="button"
                           onClick={() => {
-                            setPressCat(cat);
+                            setPressCat(cat); setPage(1);
                             setMobileCatOpen(false);
                           }}
                           className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-sm transition-colors ${
@@ -557,7 +422,7 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
             <input
               type="text"
               value={pressSearch}
-              onChange={(e) => setPressSearch(e.target.value)}
+              onChange={(e) => { setPressSearch(e.target.value); setPage(1); }} aria-label="언론보도 검색"
               placeholder="검색..."
               className="w-full pl-9 pr-4 py-2.5 bg-transparent border-b border-[#D6CCBC] text-sm focus:outline-none focus:border-[#1F4B43] transition-colors placeholder:text-[#C0B8A8]"
             />
@@ -565,52 +430,29 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
         </div>
       </div>
 
-      {filtered.length === 0 && (
-        <div className="text-center py-16">
-          <p className="text-[#7A8584]" style={{ fontFamily: "'Noto Serif KR', serif" }}>조건에 맞는 보도가 없습니다.</p>
-        </div>
-      )}
+      <PublicPostFeedback query={query} emptyMessage="조건에 맞는 보도가 없습니다." />
 
       {/* 2-column horizontal card grid */}
       <Anim key={`${pressCat}-${pressSearch}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((a) => (
           <motion.div key={a.id} variants={fadeUp}>
             {(() => {
-              const isVideo = a.category === "영상" && (!!a.videoType);
-              const isExternal = !!a.externalUrl;
-              const youtubeId = a.videoType === "youtube" ? a.youtubeId : undefined;
-              const cardTitle = isVideo ? (videoMeta[a.id]?.title || a.title) : a.title;
-              const cardSource = isVideo ? (videoMeta[a.id]?.source || a.source) : a.source;
-              const cardHref = isVideo
-                ? (youtubeId ? `https://youtu.be/${youtubeId}` : "#")
-                : (isExternal ? a.externalUrl! : `/community/press/${a.id}`);
-              const CardTag = isVideo || isExternal ? "a" : Link;
-              const cardProps = isVideo || isExternal
-                ? { href: cardHref, target: "_blank", rel: "noreferrer" }
-                : { to: cardHref };
-
+              const isVideo = a.kind === "video" && !!a.videoId;
+              const cardTitle = a.title;
+              const cardSource = a.source || a.category;
               return (
-                <CardTag {...cardProps} className="group flex gap-5">
+                <Link to={`/community/press/${a.id}`} className="group flex gap-5">
               {/* Image */}
               <div className="w-[42%] shrink-0 rounded-lg overflow-hidden aspect-[4/3]">
-                {a.videoType === "youtube" && a.youtubeId ? (
+                {isVideo ? (
                   <iframe
-                    src={`https://www.youtube.com/embed/${a.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${a.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                    src={`https://www.youtube.com/embed/${a.videoId}?autoplay=1&mute=1&loop=1&playlist=${a.videoId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                     title={cardTitle}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    className="h-full w-full border-0"
+                    allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" tabIndex={-1}
+                    className="pointer-events-none h-full w-full border-0"
                   />
-                ) : a.videoType === "mp4" && a.videoSrc ? (
-                  <video
-                    src={a.videoSrc}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <ImageWithFallback src={a.image} alt={cardTitle} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                ) : postImage(a) && (
+                  <ImageWithFallback src={postImage(a)} alt={cardTitle} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 )}
               </div>
               {/* Text content */}
@@ -623,37 +465,41 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
                     {cardTitle}
                   </h4>
                   <p className="text-[#8C8C8C] text-[13px] leading-relaxed line-clamp-2">
-                    {a.excerpt}
+                    {isSenior ? a.summarySenior || a.summaryNormal : a.summaryNormal}
                   </p>
                 </div>
-                <div className="flex items-center gap-4 mt-3 text-[12px] text-[#ABABAB]">
-                  <span>{a.date}</span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-[12px] text-[#ABABAB]">
+                  <span>{postDate(a)}</span>
+                  <PostViews count={a.viewCount} />
                   <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>
                     {isVideo ? "영상 보기" : "이야기 보기"} <ArrowRight size={12} />
                   </span>
                 </div>
               </div>
-                </CardTag>
+                </Link>
               );
             })()}
           </motion.div>
         ))}
       </Anim>
+      <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
 }
 
 /* ─── 건강활동 및 모임 탭 (현대적·인터랙티브) ─── */
 function HealthTab({ isSenior }: { isSenior: boolean }) {
-  const [activeCat, setActiveCat] = useState("건강모임");
-  const CATS = ["건강모임", "건강활동", "행사", "사진/후기"];
-  const filtered = HEALTH_POSTS.filter((p) => p.cat === activeCat);
-  const featured = HEALTH_POSTS[0];
+  const [activeCat, setActiveCat] = useState("전체");
+  const CATS = ["전체", ...POST_CATEGORIES.events];
+  const [page, setPage] = useState(1);
+  const query = usePublicPosts("events", { page, category: activeCat === "전체" ? undefined : activeCat });
+  const filtered = query.items;
+  const featured = page === 1 ? filtered[0] : undefined;
 
   return (
     <div>
       {/* Featured card */}
-      <Link to={`/community/health/${featured.id}`}>
+      {featured && <Link to={`/community/health/${featured.id}`}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -661,38 +507,34 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
           className="relative rounded-2xl overflow-hidden mb-10 cursor-pointer group"
         >
           <div className="relative h-64 md:h-80 overflow-hidden">
-            {featured.videoType === "youtube" && featured.youtubeId ? (
+            {featured.kind === "video" && featured.videoId ? (
               <iframe
-                src={`https://www.youtube.com/embed/${featured.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${featured.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                src={`https://www.youtube.com/embed/${featured.videoId}?autoplay=1&mute=1&loop=1&playlist=${featured.videoId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                 title={featured.title}
-                allow="autoplay; encrypted-media; picture-in-picture"
+                allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" tabIndex={-1}
                 className="pointer-events-none h-full w-full scale-125 border-0"
               />
-            ) : (
-              <ImageWithFallback src={featured.image} alt={featured.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+            ) : postImage(featured) && (
+              <ImageWithFallback src={postImage(featured)} alt={featured.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-            {featured.dday && (
-              <span className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-[#C87C5A] text-white text-xs" style={{ fontWeight: 700 }}>
-                {featured.dday}
-              </span>
-            )}
+
             <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
               <span className="inline-block px-3 py-1 rounded-md bg-white/20 backdrop-blur-sm text-white text-xs mb-3" style={{ fontWeight: 600 }}>
-                {featured.cat}
+                {featured.category}
               </span>
               <h3 className="text-white text-xl md:text-2xl mb-2" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>
                 {featured.title}
               </h3>
-              <p className="text-white/70 text-sm line-clamp-2 max-w-lg">{featured.excerpt}</p>
+              <p className="text-white/70 text-sm line-clamp-2 max-w-lg">{isSenior ? featured.summarySenior || featured.summaryNormal : featured.summaryNormal}</p>
               <div className="flex items-center gap-4 mt-3 text-xs text-white/50">
-                <span className="flex items-center gap-1"><Clock size={12} />{featured.date}</span>
-                <span className="flex items-center gap-1"><Eye size={12} />{featured.views}</span>
+                <span className="flex items-center gap-1"><Clock size={12} />{postDate(featured)}</span>
+                <PostViews count={featured.viewCount} />
               </div>
             </div>
           </div>
         </motion.div>
-      </Link>
+      </Link>}
 
       {/* Category filter */}
       <div className="mb-8">
@@ -700,7 +542,7 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
           {CATS.map((cat) => (
             <button
               key={cat}
-              onClick={() => setActiveCat(cat)}
+              onClick={() => { setActiveCat(cat); setPage(1); }}
               className={`px-4 py-2 rounded-full text-sm cursor-pointer transition-all ${
                 activeCat === cat
                   ? "bg-[#1F4B43] text-white shadow-md"
@@ -721,7 +563,7 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
                   <div className="w-px h-3.5 bg-[#D6CCBC]/50 mx-0.5 shrink-0" />
                 )}
                 <button
-                  onClick={() => setActiveCat(cat)}
+                  onClick={() => { setActiveCat(cat); setPage(1); }}
                   className="relative px-3 py-2 cursor-pointer shrink-0"
                 >
                   <span
@@ -749,45 +591,43 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
         </div>
       </div>
 
+      <PublicPostFeedback query={query} />
       {/* Grid */}
       <Anim key={activeCat} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((post) => (
           <motion.div key={post.id} variants={fadeUp}>
             <Link to={`/community/health/${post.id}`} className="group block rounded-2xl overflow-hidden bg-white border border-[#E5E5E5] hover:shadow-lg hover:border-[#1F4B43]/20 transition-all">
               <div className="relative h-44 overflow-hidden">
-                {post.videoType === "youtube" && post.youtubeId ? (
+                {post.kind === "video" && post.videoId ? (
                   <iframe
-                    src={`https://www.youtube.com/embed/${post.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${post.youtubeId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+                    src={`https://www.youtube.com/embed/${post.videoId}?autoplay=1&mute=1&loop=1&playlist=${post.videoId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
                     title={post.title}
-                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" tabIndex={-1}
                     className="pointer-events-none h-full w-full scale-125 border-0"
                   />
-                ) : (
-                  <ImageWithFallback src={post.image} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                ) : postImage(post) && (
+                  <ImageWithFallback src={postImage(post)} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 )}
                 <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/90 text-xs text-[#1F4B43]" style={{ fontWeight: 600 }}>
-                  {post.cat}
+                  {post.category}
                 </span>
-                {post.dday && (
-                  <span className="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-[#C87C5A] text-white text-xs" style={{ fontWeight: 700 }}>
-                    {post.dday}
-                  </span>
-                )}
+
               </div>
               <div className="p-5">
                 <h3 className="text-[#1F2623] mb-2 group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 700 }}>
                   {post.title}
                 </h3>
-                <p className="text-sm text-[#777] leading-relaxed line-clamp-2 mb-4">{post.excerpt}</p>
+                <p className="text-sm text-[#777] leading-relaxed line-clamp-2 mb-4">{isSenior ? post.summarySenior || post.summaryNormal : post.summaryNormal}</p>
                 <div className="flex items-center gap-4 text-xs text-[#BBB]">
-                  <span className="flex items-center gap-1"><Clock size={12} />{post.date}</span>
-                  <span className="flex items-center gap-1"><Eye size={12} />{post.views}</span>
+                  <span className="flex items-center gap-1"><Clock size={12} />{postDate(post)}</span>
+                  <PostViews count={post.viewCount} />
                 </div>
               </div>
             </Link>
           </motion.div>
         ))}
       </Anim>
+      <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
 }

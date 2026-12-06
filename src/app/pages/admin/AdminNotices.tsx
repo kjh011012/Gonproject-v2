@@ -1,33 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { PostViews } from "../../components/PostViews";
 import { Plus, Search, Edit2, Eye, Pin, ImageIcon, Monitor, Smartphone, Loader2 } from "lucide-react";
 import { StatusBadge, Badge } from "../../components/admin/AdminBadge";
 import { AdminModal } from "../../components/admin/AdminModal";
-import { useNoticesQuery } from "../../hooks/admin/useAdminQueries";
-import { adminApi } from "../../lib/api/admin";
-
-type NoticeItem = {
-  id: number;
-  title: string;
-  summaryNormal: string | null;
-  summarySenior: string | null;
-  contentNormal: string | null;
-  contentSenior: string | null;
-  status: string;
-  isPinned: boolean;
-  coverUrl: string | null;
-  createdAt: string;
-};
-
-type NoticeForm = {
-  title: string;
-  status: string;
-  summaryNormal: string;
-  summarySenior: string;
-  contentNormal: string;
-  contentSenior: string;
-  coverUrl: string;
-  isPinned: boolean;
-};
+import { ListFeedback, PostDeleteDialog, PostPagination, PostSharedFields, ScheduleField, usePostEditor } from "../../components/admin/PostEditor";
+import { mediaUrl } from "../../lib/api/posts";
+import type { PostStatus } from "../../lib/api/posts";
 
 const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: "", label: "전체" },
@@ -57,100 +35,16 @@ function formatDate(value: string | null | undefined) {
   return parsed.toLocaleDateString("ko-KR");
 }
 
-function makeDefaultForm(): NoticeForm {
-  return {
-    title: "",
-    status: "draft",
-    summaryNormal: "",
-    summarySenior: "",
-    contentNormal: "",
-    contentSenior: "",
-    coverUrl: "",
-    isPinned: false,
-  };
-}
-
 export function AdminNotices() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [editorOpen, setEditorOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState<"normal" | "senior">("normal");
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
-  const [editing, setEditing] = useState<NoticeItem | null>(null);
-  const [form, setForm] = useState<NoticeForm>(makeDefaultForm());
-  const [saving, setSaving] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  const { data, loading, error, refetch } = useNoticesQuery({
-    page: 1,
-    pageSize: 100,
-    status: statusFilter || undefined,
-  });
-
-  const notices = (data ?? []) as NoticeItem[];
-  const filtered = useMemo(
-    () => notices.filter((n) => !search || n.title.toLowerCase().includes(search.toLowerCase())),
-    [notices, search],
-  );
-
-  function openCreate() {
-    setEditing(null);
-    setForm(makeDefaultForm());
-    setActionError(null);
-    setEditorOpen(true);
-  }
-
-  function openEdit(item: NoticeItem) {
-    setEditing(item);
-    setForm({
-      title: item.title,
-      status: item.status,
-      summaryNormal: item.summaryNormal || "",
-      summarySenior: item.summarySenior || "",
-      contentNormal: item.contentNormal || "",
-      contentSenior: item.contentSenior || "",
-      coverUrl: item.coverUrl || "",
-      isPinned: item.isPinned,
-    });
-    setActionError(null);
-    setEditorOpen(true);
-  }
-
-  async function handleSave(nextStatusOverride?: string) {
-    if (!form.title.trim()) {
-      setActionError("제목은 필수입니다.");
-      return;
-    }
-
-    setSaving(true);
-    setActionError(null);
-    try {
-      const payload = {
-        title: form.title.trim(),
-        summary_normal: form.summaryNormal.trim() || null,
-        summary_senior: form.summarySenior.trim() || null,
-        content_normal: form.contentNormal.trim() || null,
-        content_senior: form.contentSenior.trim() || null,
-        status: nextStatusOverride ?? form.status,
-        is_pinned: form.isPinned,
-        cover_url: form.coverUrl.trim() || null,
-      };
-
-      if (editing) {
-        await adminApi.updateNotice(editing.id, payload);
-      } else {
-        await adminApi.createNotice(payload);
-      }
-
-      await refetch();
-      setEditorOpen(false);
-      setEditing(null);
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : "저장에 실패했습니다.");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const editor = usePostEditor("notices", search, statusFilter);
+  const { items, selected: editing, form, setForm, busy: saving, uploading, actionError } = editor;
+  const [previewOnly, setPreviewOnly] = useState(false);
+  const editorOpen = editor.editing || Boolean(editing);
+  const cover = form.cover_upload ? mediaUrl(form.cover_upload, true) : form.cover_url;
 
   return (
     <div className="space-y-4 max-w-[1200px]">
@@ -160,7 +54,8 @@ export function AdminNotices() {
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); editor.setPage(1); }}
+              aria-label="공지 검색"
               placeholder="공지 검색..."
               className="w-full pl-9 pr-4 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F6B78]/20"
             />
@@ -169,7 +64,7 @@ export function AdminNotices() {
             {STATUS_OPTIONS.map((s) => (
               <button
                 key={s.value || "all"}
-                onClick={() => setStatusFilter(s.value)}
+                onClick={() => { setStatusFilter(s.value); editor.setPage(1); }}
                 className={`px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
                   statusFilter === s.value ? "bg-[#1F6B78] text-white" : "bg-gray-50 text-gray-500 hover:bg-gray-100"
                 }`}
@@ -181,7 +76,7 @@ export function AdminNotices() {
           </div>
         </div>
         <button
-          onClick={openCreate}
+          onClick={() => { setPreviewOnly(false); editor.startNew(); }}
           className="px-4 py-2 rounded-lg bg-[#1F6B78] text-white text-sm flex items-center gap-1.5 cursor-pointer"
           style={{ fontWeight: 600 }}
         >
@@ -189,9 +84,7 @@ export function AdminNotices() {
         </button>
       </div>
 
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{error}</div>
-      )}
+      <ListFeedback loading={editor.loading} error={editor.error} empty={!items.length} retry={editor.reload} />
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
         <table className="w-full text-sm">
@@ -206,34 +99,29 @@ export function AdminNotices() {
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-gray-400">공지 목록을 불러오는 중...</td>
-              </tr>
-            )}
-            {!loading && filtered.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-sm text-gray-400">표시할 공지가 없습니다.</td>
-              </tr>
-            )}
-            {!loading && filtered.map((n) => (
+            {!editor.loading && items.map((n) => (
               <tr key={n.id} className="border-t border-gray-50 hover:bg-[#F8F9FA]/50">
                 <td className="px-4 py-3">
-                  <Badge variant="primaryLight">공지</Badge>
+                  <Badge variant="primaryLight">{n.kind === "video" ? "영상" : n.category}</Badge>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     {n.isPinned && <Pin size={12} className="text-[#1F6B78] shrink-0" />}
-                    <span className="text-[#111827] truncate max-w-[300px]" style={{ fontWeight: 500 }}>{n.title}</span>
+                    <button onClick={() => { setPreviewOnly(true); void editor.open(n.id); }}
+                      className="text-left text-[#111827] break-words" style={{ fontWeight: 500 }}>{n.title}</button>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 lg:hidden">
+                    <span className="md:hidden">{formatDate(n.createdAt)}</span>
+                    <PostViews count={n.viewCount} />
                   </div>
                 </td>
                 <td className="px-4 py-3 hidden md:table-cell"><StatusBadge status={statusLabel(n.status)} /></td>
                 <td className="px-4 py-3 text-gray-400 hidden md:table-cell">{formatDate(n.createdAt)}</td>
-                <td className="px-4 py-3 text-gray-400 hidden lg:table-cell">-</td>
+                <td className="px-4 py-3 text-gray-400 hidden lg:table-cell"><PostViews count={n.viewCount} /></td>
                 <td className="px-4 py-3">
                   <div className="flex gap-1">
                     <button
-                      onClick={() => openEdit(n)}
+                      onClick={() => { setPreviewOnly(false); void editor.open(n.id, true); }}
                       className="p-1.5 rounded hover:bg-gray-100 text-gray-400 cursor-pointer"
                       title="편집"
                     >
@@ -241,7 +129,8 @@ export function AdminNotices() {
                     </button>
                     <button
                       onClick={() => {
-                        openEdit(n);
+                        setPreviewOnly(true);
+                        void editor.open(n.id);
                         setPreviewMode("normal");
                       }}
                       className="p-1.5 rounded hover:bg-gray-100 text-gray-400 cursor-pointer"
@@ -255,40 +144,44 @@ export function AdminNotices() {
             ))}
           </tbody>
         </table>
-        <div className="px-4 py-3 border-t border-gray-100 text-xs text-gray-400">{filtered.length}건</div>
+        <PostPagination page={editor.page} pages={editor.pages} total={editor.total} onChange={editor.setPage} />
       </div>
 
-      <AdminModal
+      <AdminModal keyboardDialog
         open={editorOpen}
-        onClose={() => setEditorOpen(false)}
-        title={editing ? "공지 수정" : "공지 작성"}
+        onClose={editor.close}
+        title={previewOnly ? "공지 상세" : editing ? "공지 수정" : "공지 작성"}
         size="lg"
         footer={
           <>
-            <button onClick={() => setEditorOpen(false)} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 cursor-pointer">취소</button>
+            {editing && !previewOnly && <button disabled={saving || uploading} onClick={() => editor.setConfirmDelete(true)} className="mr-auto text-sm text-red-700">삭제</button>}
+            <button onClick={editor.close} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 cursor-pointer">{previewOnly ? "닫기" : "취소"}</button>
+            {previewOnly ? <button onClick={() => { setPreviewOnly(false); if (editing) void editor.open(editing.id, true); }} className="px-4 py-2 rounded-lg border text-sm">편집</button> : <>
             <button
-              onClick={() => void handleSave("draft")}
-              disabled={saving}
+              onClick={() => void editor.save("draft")}
+              disabled={saving || uploading}
               className="px-4 py-2 rounded-lg border border-[#1F6B78] text-[#1F6B78] text-sm cursor-pointer disabled:opacity-60"
               style={{ fontWeight: 500 }}
             >
               {saving ? "저장 중..." : "초안 저장"}
             </button>
             <button
-              onClick={() => void handleSave("published")}
-              disabled={saving}
+              onClick={() => void editor.save()}
+              disabled={saving || uploading}
               className="px-4 py-2 rounded-lg bg-[#1F6B78] text-white text-sm cursor-pointer disabled:opacity-60"
               style={{ fontWeight: 600 }}
             >
-              {saving ? <Loader2 size={14} className="animate-spin" /> : "게시"}
+              {saving ? <Loader2 size={14} className="animate-spin" /> : form.status === "published" ? "게시" : "저장"}
             </button>
+            </>}
           </>
         }
       >
         <div className="space-y-4">
+          {!previewOnly && <div className="space-y-4">
           <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>제목 *</label>
-            <input
+            <label htmlFor="notice-title" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>제목 *</label>
+            <input id="notice-title"
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
               placeholder="공지 제목을 입력하세요"
@@ -298,10 +191,10 @@ export function AdminNotices() {
 
           <div className="flex gap-4">
             <div className="flex-1">
-              <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>상태</label>
-              <select
+              <label htmlFor="notice-status" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>상태</label>
+              <select id="notice-status"
                 value={form.status}
-                onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value }))}
+                onChange={(e) => setForm((prev) => ({ ...prev, status: e.target.value as PostStatus }))}
                 className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
               >
                 {STATUS_OPTIONS.filter((s) => s.value).map((s) => (
@@ -310,10 +203,10 @@ export function AdminNotices() {
               </select>
             </div>
             <div className="flex-1">
-              <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>커버 이미지 URL</label>
-              <input
-                value={form.coverUrl}
-                onChange={(e) => setForm((prev) => ({ ...prev, coverUrl: e.target.value }))}
+              <label htmlFor="notice-cover-url" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>커버 이미지 URL</label>
+              <input id="notice-cover-url"
+                value={form.cover_url}
+                onChange={(e) => setForm((prev) => ({ ...prev, cover_url: e.target.value }))}
                 placeholder="https://..."
                 className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
               />
@@ -321,40 +214,40 @@ export function AdminNotices() {
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>요약 (일반)</label>
-            <input
-              value={form.summaryNormal}
-              onChange={(e) => setForm((prev) => ({ ...prev, summaryNormal: e.target.value }))}
+            <label htmlFor="notice-summary-normal" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>요약 (일반)</label>
+            <input id="notice-summary-normal"
+              value={form.summary_normal}
+              onChange={(e) => setForm((prev) => ({ ...prev, summary_normal: e.target.value }))}
               placeholder="일반 모드 요약"
               className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>요약 (어르신)</label>
-            <input
-              value={form.summarySenior}
-              onChange={(e) => setForm((prev) => ({ ...prev, summarySenior: e.target.value }))}
+            <label htmlFor="notice-summary-senior" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>요약 (어르신)</label>
+            <input id="notice-summary-senior"
+              value={form.summary_senior}
+              onChange={(e) => setForm((prev) => ({ ...prev, summary_senior: e.target.value }))}
               placeholder="어르신 모드 요약"
               className="w-full px-3 py-2 rounded-lg bg-[#F2EBDD]/30 border border-[#E5D9C3] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>본문 (일반)</label>
-            <textarea
-              value={form.contentNormal}
-              onChange={(e) => setForm((prev) => ({ ...prev, contentNormal: e.target.value }))}
+            <label htmlFor="notice-content-normal" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>본문 (일반)</label>
+            <textarea id="notice-content-normal"
+              value={form.content_normal}
+              onChange={(e) => setForm((prev) => ({ ...prev, content_normal: e.target.value }))}
               rows={4}
               className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm resize-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>본문 (어르신)</label>
-            <textarea
-              value={form.contentSenior}
-              onChange={(e) => setForm((prev) => ({ ...prev, contentSenior: e.target.value }))}
+            <label htmlFor="notice-content-senior" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>본문 (어르신)</label>
+            <textarea id="notice-content-senior"
+              value={form.content_senior}
+              onChange={(e) => setForm((prev) => ({ ...prev, content_senior: e.target.value }))}
               rows={3}
               className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm resize-none"
             />
@@ -363,12 +256,16 @@ export function AdminNotices() {
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
-              checked={form.isPinned}
-              onChange={(e) => setForm((prev) => ({ ...prev, isPinned: e.target.checked }))}
+              checked={form.is_pinned}
+              onChange={(e) => setForm((prev) => ({ ...prev, is_pinned: e.target.checked }))}
               className="accent-[#1F6B78]"
             />
             <span className="text-sm text-[#374151]">상단 고정</span>
           </label>
+
+          <ScheduleField editor={editor} />
+          <PostSharedFields board="notices" editor={editor} notice />
+          </div>}
 
           {actionError && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{actionError}</div>
@@ -410,8 +307,8 @@ export function AdminNotices() {
             </div>
             <div className={`p-4 bg-white ${previewDevice === "mobile" ? "max-w-[390px] mx-auto" : ""}`}>
               <div className="bg-gray-100 rounded-lg h-32 flex items-center justify-center text-gray-300 mb-3 overflow-hidden">
-                {form.coverUrl ? (
-                  <img src={form.coverUrl} alt="cover" className="w-full h-full object-cover" />
+                {cover ? (
+                  <img src={cover} alt="cover" className="w-full h-full object-cover" />
                 ) : (
                   <ImageIcon size={32} />
                 )}
@@ -421,13 +318,15 @@ export function AdminNotices() {
               </p>
               <p className={`text-gray-500 ${previewMode === "senior" ? "text-base" : "text-sm"}`}>
                 {previewMode === "senior"
-                  ? (form.summarySenior || "(어르신 요약 미리보기)")
-                  : (form.summaryNormal || "(일반 요약 미리보기)")}
+                  ? (form.summary_senior || "(어르신 요약 미리보기)")
+                  : (form.summary_normal || "(일반 요약 미리보기)")}
               </p>
+              <p className="mt-3 whitespace-pre-wrap break-words text-sm">{previewMode === "senior" ? form.content_senior || form.content_normal : form.content_normal}</p>
             </div>
           </div>
         </div>
       </AdminModal>
+      <PostDeleteDialog editor={editor} />
     </div>
   );
 }

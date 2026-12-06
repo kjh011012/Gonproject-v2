@@ -1,11 +1,12 @@
 import { useState, useRef } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
+import type { Variants } from "motion/react";
 import { ChevronRight, Search, Eye, Paperclip, Clock, Bell } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { V, C } from "../components/shared";
 
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };

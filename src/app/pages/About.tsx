@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
+import type { Variants } from "motion/react";
 import {
   ArrowRight, Heart, Users, Stethoscope, Leaf, Shield, MapPin,
   ChevronRight, Star, Clock, CheckCircle2, Building, BookOpen,
@@ -11,7 +12,7 @@ import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { V, C } from "../components/shared";
 
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" } },
 };

@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { FOUNDING_MEETING, FOUNDING_MEETING_ANNOUNCEMENT, FOUNDING_MEETING_PROXY, FOUNDING_MEETING_SCHEDULE } from "../data/foundingMeeting";
+import { usePublicPost } from "../hooks/public/usePosts";
+import { mediaUrl, postImage } from "../lib/api/posts";
 
 const POSTER_WIDTH = 2481;
 const POSTER_HEIGHT = 3509;
@@ -12,7 +13,9 @@ export function FoundingMeetingPopup() {
   const [open, setOpen] = useState(true);
   const contentRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const detailPath = `/community/notices/${FOUNDING_MEETING.id}`;
+  const { data: post } = usePublicPost("notices", 12);
+  if (!post || !postImage(post)) return null;
+  const detailPath = `/community/notices/${post.id}`;
 
   function dismiss() {
     setOpen(false);
@@ -31,8 +34,8 @@ export function FoundingMeetingPopup() {
           className="fixed top-1/2 left-1/2 z-[101] flex max-h-[calc(100dvh-2rem)] max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-white shadow-2xl outline-none"
           style={{ width: `min(${70 * POSTER_RATIO}dvh, ${580 * POSTER_RATIO}px)` }}
         >
-          <Dialog.Title className="sr-only">{FOUNDING_MEETING.title}</Dialog.Title>
-          <Dialog.Description className="sr-only">{FOUNDING_MEETING_SCHEDULE}</Dialog.Description>
+          <Dialog.Title className="sr-only">{post.title}</Dialog.Title>
+          <Dialog.Description className="sr-only">{post.summaryNormal}</Dialog.Description>
           <Dialog.Close
             aria-label="닫기"
             className="group absolute top-1 right-4 z-10 grid size-11 cursor-pointer place-items-center rounded-md text-[#1F4B43] transition-colors hover:text-[#B33D1D] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1F4B43]"
@@ -59,20 +62,20 @@ export function FoundingMeetingPopup() {
           >
             <Link to={detailPath} aria-label="창립총회 공지 자세히 보기" onClick={dismiss} className="block bg-[#F7F7F5]">
               <img
-                src={FOUNDING_MEETING.image}
+                src={postImage(post)}
                 alt=""
                 width={POSTER_WIDTH}
                 height={POSTER_HEIGHT}
                 className="block h-auto w-full"
               />
             </Link>
-            <img
-              src={FOUNDING_MEETING_ANNOUNCEMENT}
+            {post.extraImage && <img
+              src={mediaUrl(post.extraImage)}
               alt="창립총회 개최 공식 공고문"
               width={POSTER_WIDTH}
               height={POSTER_HEIGHT}
               className="block h-auto w-full"
-            />
+            />}
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-2 right-1 w-1.5 rounded-full bg-black/15">
             <div
@@ -85,13 +88,12 @@ export function FoundingMeetingPopup() {
             <Link to={detailPath} onClick={dismiss} className="flex min-h-11 items-center justify-center rounded-bl-xl px-2 py-3 hover:bg-[#F5F2EA]">
               자세히 보기
             </Link>
-            <a
-              href={FOUNDING_MEETING_PROXY.url}
-              download={FOUNDING_MEETING_PROXY.filename}
+            {post.attachmentUpload && <a
+              href={mediaUrl(post.attachmentUpload)}
               className="flex min-h-11 items-center justify-center rounded-br-xl border-l border-[#EAE1D3] px-2 py-3 hover:bg-[#F5F2EA]"
             >
               위임장 내려받기
-            </a>
+            </a>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

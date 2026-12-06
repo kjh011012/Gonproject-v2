@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../../lib/api/client";
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -310,7 +311,7 @@ export function AdminServices() {
   };
 
   const exportCsv = () => {
-    const base = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+    const base = API_BASE_URL;
     const q = new URLSearchParams();
     if (statusFilter) q.set("status", statusFilter);
     if (search) q.set("search", search);

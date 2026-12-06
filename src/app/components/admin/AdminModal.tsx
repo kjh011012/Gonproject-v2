@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, X } from "lucide-react";
 
 interface ModalProps {
@@ -7,30 +9,47 @@ interface ModalProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: "sm" | "md" | "lg";
+  keyboardDialog?: boolean;
 }
 
-export function AdminModal({ open, onClose, title, children, footer, size = "md" }: ModalProps) {
+export function AdminModal({ open, onClose, title, children, footer, size = "md", keyboardDialog = false }: ModalProps) {
+  const previousFocus = useRef<HTMLElement | null>(null);
   if (!open) return null;
   const w = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-lg";
+  const frame = `relative bg-white rounded-2xl shadow-xl ${w} w-full max-h-[90vh] flex flex-col`;
+  const heading = "text-base text-[#111827] font-bold";
+  const body = <>
+    <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+      {keyboardDialog ? <Dialog.Title className={heading}>{title}</Dialog.Title> : <h3 className={heading}>{title}</h3>}
+      <button type="button" onClick={onClose} aria-label="닫기" className="p-1.5 rounded-lg hover:bg-gray-50 text-gray-400 cursor-pointer">
+        <X size={18} />
+      </button>
+    </div>
+    <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+    {footer && <div className="px-6 py-4 border-t border-gray-100 flex flex-wrap justify-end gap-2">{footer}</div>}
+  </>;
+  if (keyboardDialog) {
+    return <Dialog.Root open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/40" />
+        <Dialog.Content aria-describedby={undefined}
+          onOpenAutoFocus={() => { previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
+          onCloseAutoFocus={(event) => {
+            if (previousFocus.current?.isConnected) {
+              event.preventDefault();
+              previousFocus.current.focus();
+            }
+          }}
+          className={`!fixed left-1/2 top-1/2 z-[100] -translate-x-1/2 -translate-y-1/2 !w-[calc(100%-2rem)] ${frame}`}>
+          {body}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>;
+  }
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className={`relative bg-white rounded-2xl shadow-xl ${w} w-full max-h-[90vh] flex flex-col`}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h3 className="text-base text-[#111827]" style={{ fontWeight: 700 }}>{title}</h3>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-50 text-gray-400 cursor-pointer">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          {children}
-        </div>
-        {footer && (
-          <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-2">
-            {footer}
-          </div>
-        )}
-      </div>
+      <div className={frame}>{body}</div>
     </div>
   );
 }

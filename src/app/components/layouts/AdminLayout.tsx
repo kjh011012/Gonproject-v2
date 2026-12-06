@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, createContext, useContext } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import {
   LayoutDashboard, Users, UserPlus, Ban, Wallet,
   ClipboardList, CalendarDays, Layers, BookOpen, UserCog,
@@ -10,6 +10,9 @@ import {
   ChevronLeft, ChevronDown, ChevronRight, LogOut, Menu, Search, Plus, X, Eye
 } from "lucide-react";
 import logoImg from "../../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
+
+import { Toaster } from "../ui/sonner";
+import { adminSession } from "../../lib/api/posts";
 
 const AdminLogo = ({ className = "w-8 h-8" }: { className?: string }) => (
   <svg viewBox="0 0 124 120" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
@@ -111,6 +114,21 @@ export function AdminLayout() {
     new Set(NAV_GROUPS.map((g) => g.label))
   );
   const location = useLocation();
+  const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function logout() {
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await adminSession.logout();
+      navigate("/login?admin=1", { replace: true });
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "로그아웃에 실패했습니다.");
+      setLoggingOut(false);
+    }
+  }
   const desktopNavRef = useRef<HTMLElement | null>(null);
   const mobileNavRef = useRef<HTMLElement | null>(null);
   const sidebarScrollTopRef = useRef(0);
@@ -348,6 +366,18 @@ export function AdminLayout() {
                 <span className="hidden lg:inline text-xs">홈</span>
               </Link>
 
+              <button
+                type="button"
+                onClick={() => void logout()}
+                disabled={loggingOut}
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 cursor-pointer"
+                aria-label="로그아웃"
+              >
+                <LogOut size={16} />
+                <span className="hidden lg:inline text-xs">로그아웃</span>
+              </button>
+              {logoutError && <p role="alert" className="text-xs text-red-700">{logoutError}</p>}
+
               {/* Quick actions */}
               <div className="relative">
                 <button
@@ -424,6 +454,7 @@ export function AdminLayout() {
           {/* Content */}
           <main className={`flex-1 overflow-y-auto p-4 lg:p-6 ${isLarge ? "text-[16px]" : ""}`}>
             <Outlet />
+            <Toaster />
           </main>
         </div>
       </div>

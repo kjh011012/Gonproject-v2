@@ -1,6 +1,6 @@
 import { createHashRouter } from "react-router";
 import { PublicLayout } from "./components/layouts/PublicLayout";
-import { AdminLayout } from "./components/layouts/AdminLayout";
+import { AdminAccess } from "./components/layouts/AdminAccess";
 import { HomePage } from "./pages/Home";
 import { AboutPage } from "./pages/About";
 import { AboutIntroPage } from "./pages/AboutIntro";
@@ -9,7 +9,6 @@ import { ServicesPage } from "./pages/Services";
 import { JoinPage } from "./pages/Join";
 import { CommunityPage } from "./pages/Community";
 import { CommunityDetailPage } from "./pages/CommunityDetail";
-import { NoticesPage } from "./pages/Notices";
 import { InquiriesPage } from "./pages/Inquiries";
 import { LoginPage } from "./pages/Login";
 import { MyPagePage } from "./pages/MyPage";
@@ -84,7 +83,7 @@ export const router = createHashRouter([
   },
   {
     path: "/admin",
-    Component: AdminLayout,
+    Component: AdminAccess,
     children: [
       { index: true, Component: AdminDashboard },
       // 조합원

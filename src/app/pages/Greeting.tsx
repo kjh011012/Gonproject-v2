@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 import { motion } from "motion/react";
+import type { Variants } from "motion/react";
 import { ChevronRight, Quote, Users } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { V } from "../components/shared";
 
-const fadeUp = {
+const fadeUp: Variants = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" } },
 };
