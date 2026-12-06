@@ -21,9 +21,16 @@ const fadeUp: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
 };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.07 } } };
-function Anim({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Anim({ children, className = "", revealOnMount = false }: { children: React.ReactNode; className?: string; revealOnMount?: boolean }) {
   return (
-    <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-40px" }} variants={stagger} className={className}>
+    <motion.div
+      initial="hidden"
+      animate={revealOnMount ? "visible" : undefined}
+      whileInView={revealOnMount ? undefined : "visible"}
+      viewport={{ once: true, margin: "-40px" }}
+      variants={stagger}
+      className={className}
+    >
       {children}
     </motion.div>
   );
@@ -229,7 +236,8 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
       <PublicPostFeedback query={query} emptyMessage="검색 결과가 없습니다." />
 
       {/* 2-column horizontal card grid */}
-      <Anim key={`${noticeCat}-${search}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
+      {filtered.length > 0 && (
+      <Anim revealOnMount key={`${noticeCat}-${search}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((n) => {
           const isVideo = n.kind === "video" && !!n.videoId;
           const isPosterNotice = n.id === 11 || n.id === 12;
@@ -290,6 +298,7 @@ function NoticesTab({ isSenior }: { isSenior: boolean }) {
           );
         })}
       </Anim>
+      )}
       <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
@@ -433,7 +442,8 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
       <PublicPostFeedback query={query} emptyMessage="조건에 맞는 보도가 없습니다." />
 
       {/* 2-column horizontal card grid */}
-      <Anim key={`${pressCat}-${pressSearch}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
+      {filtered.length > 0 && (
+      <Anim revealOnMount key={`${pressCat}-${pressSearch}`} className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-10">
         {filtered.map((a) => (
           <motion.div key={a.id} variants={fadeUp}>
             {(() => {
@@ -482,6 +492,7 @@ function PressTab({ isSenior }: { isSenior: boolean }) {
           </motion.div>
         ))}
       </Anim>
+      )}
       <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
@@ -593,7 +604,8 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
 
       <PublicPostFeedback query={query} />
       {/* Grid */}
-      <Anim key={activeCat} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {filtered.length > 0 && (
+      <Anim revealOnMount key={activeCat} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((post) => (
           <motion.div key={post.id} variants={fadeUp}>
             <Link to={`/community/health/${post.id}`} className="group block rounded-2xl overflow-hidden bg-white border border-[#E5E5E5] hover:shadow-lg hover:border-[#1F4B43]/20 transition-all">
@@ -627,6 +639,7 @@ function HealthTab({ isSenior }: { isSenior: boolean }) {
           </motion.div>
         ))}
       </Anim>
+      )}
       <PublicPostPagination page={page} pages={query.meta?.totalPages} onChange={setPage} />
     </div>
   );
