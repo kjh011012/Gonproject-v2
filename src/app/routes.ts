@@ -17,6 +17,7 @@ import { PeoplePage } from "./pages/People";
 import { AdminDashboard } from "./pages/admin/Dashboard";
 import { AdminApplications } from "./pages/admin/Applications";
 import { AdminNotices } from "./pages/admin/AdminNotices";
+import { NoticePreviewFrame } from "./components/admin/NoticePreview";
 import { AdminInquiries } from "./pages/admin/AdminInquiries";
 import { AdminMembers } from "./pages/admin/AdminMembers";
 import { AdminServices } from "./pages/admin/AdminServices";
@@ -43,6 +44,7 @@ import {
 } from "./pages/admin/AdminPlaceholder";
 
 export const router = createHashRouter([
+  { path: "/notice-preview", Component: NoticePreviewFrame },
   {
     path: "/",
     Component: PublicLayout,

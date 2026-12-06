@@ -9,7 +9,7 @@ import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { useSeniorMode } from "../components/SeniorModeContext";
 import { usePostView, usePublicPost } from "../hooks/public/usePosts";
 import { mediaUrl, postDate, postImage } from "../lib/api/posts";
-import type { Board } from "../lib/api/posts";
+import type { Board, Post } from "../lib/api/posts";
 import { COOP_ARTICLES, DAILY_ENTRIES, MOOD_MAP } from "./Community";
 
 /* ─── Types ─── */
@@ -257,8 +257,19 @@ function PublishedDetail({ id, type }: { id: number; type: keyof typeof PUBLIC_B
   </div>;
   if (!post) return <p role="status" className="p-8 text-center text-[#7A8584]">게시물을 불러오는 중…</p>;
 
-  const media = postImage(post);
-  const extra = post.extraImage ? mediaUrl(post.extraImage) : undefined;
+  return <PublishedPostArticle post={post} type={type} isSenior={isSenior} views={views} />;
+}
+
+export function PublishedPostArticle({ post, type, isSenior, views, adminMedia = false }: {
+  post: Post;
+  type: keyof typeof PUBLIC_BOARD;
+  isSenior: boolean;
+  views?: number;
+  adminMedia?: boolean;
+}) {
+  const { board, backTo, label } = PUBLIC_BOARD[type];
+  const media = postImage(post, adminMedia);
+  const extra = post.extraImage ? mediaUrl(post.extraImage, adminMedia) : undefined;
   const posterNotice = board === "notices" && [11, 12].includes(post.id);
   const video = post.kind === "video" && post.videoId;
   const date = postDate(post);
@@ -286,7 +297,7 @@ function PublishedDetail({ id, type }: { id: number; type: keyof typeof PUBLIC_B
       youtubeId={video || undefined}
       youtubeUrl={video ? `https://www.youtube.com/watch?v=${post.videoId}` : undefined}
       verticalVideo={type === "health" && post.id === 7}
-      attachment={post.attachmentUpload ? { url: mediaUrl(post.attachmentUpload), label: post.id === 12 && board === "notices" ? "위임장 내려받기" : "첨부파일 내려받기" } : undefined}
+      attachment={post.attachmentUpload ? { url: mediaUrl(post.attachmentUpload, adminMedia), label: post.id === 12 && board === "notices" ? "위임장 내려받기" : "첨부파일 내려받기" } : undefined}
       footer={<PrevNextNav prev={post.prev ?? null} next={post.next ?? null} basePath={`/community/${type}`} />}
     >
       <p className="whitespace-pre-wrap break-words">{body}</p>

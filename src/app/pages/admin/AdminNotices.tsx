@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { PostViews } from "../../components/PostViews";
-import { Plus, Search, Edit2, Eye, Pin, ImageIcon, Monitor, Smartphone, Loader2 } from "lucide-react";
+import { Plus, Search, Edit2, Eye, Pin, Monitor, Smartphone, Loader2 } from "lucide-react";
 import { StatusBadge, Badge } from "../../components/admin/AdminBadge";
 import { AdminModal } from "../../components/admin/AdminModal";
 import { ListFeedback, PostDeleteDialog, PostPagination, PostSharedFields, ScheduleField, usePostEditor } from "../../components/admin/PostEditor";
-import { mediaUrl } from "../../lib/api/posts";
+import { NoticePreview } from "../../components/admin/NoticePreview";
 import type { PostStatus } from "../../lib/api/posts";
 
 const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
@@ -44,7 +44,6 @@ export function AdminNotices() {
   const { items, selected: editing, form, setForm, busy: saving, uploading, actionError } = editor;
   const [previewOnly, setPreviewOnly] = useState(false);
   const editorOpen = editor.editing || Boolean(editing);
-  const cover = form.cover_upload ? mediaUrl(form.cover_upload, true) : form.cover_url;
 
   return (
     <div className="space-y-4 max-w-[1200px]">
@@ -151,12 +150,12 @@ export function AdminNotices() {
         open={editorOpen}
         onClose={editor.close}
         title={previewOnly ? "공지 상세" : editing ? "공지 수정" : "공지 작성"}
-        size="lg"
+        size="xl"
         footer={
           <>
             {editing && !previewOnly && <button disabled={saving || uploading} onClick={() => editor.setConfirmDelete(true)} className="mr-auto text-sm text-red-700">삭제</button>}
             <button onClick={editor.close} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 cursor-pointer">{previewOnly ? "닫기" : "취소"}</button>
-            {previewOnly ? <button onClick={() => { setPreviewOnly(false); if (editing) void editor.open(editing.id, true); }} className="px-4 py-2 rounded-lg border text-sm">편집</button> : <>
+            {previewOnly ? <button onClick={() => setPreviewOnly(false)} className="px-4 py-2 rounded-lg border text-sm">편집</button> : <>
             <button
               onClick={() => void editor.save("draft")}
               disabled={saving || uploading}
@@ -177,8 +176,8 @@ export function AdminNotices() {
           </>
         }
       >
-        <div className="space-y-4">
-          {!previewOnly && <div className="space-y-4">
+        <div className={previewOnly ? "" : "grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"}>
+          {!previewOnly && <div className="min-w-0 space-y-4">
           <div>
             <label htmlFor="notice-title" className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>제목 *</label>
             <input id="notice-title"
@@ -271,7 +270,7 @@ export function AdminNotices() {
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{actionError}</div>
           )}
 
-          <div className="border border-gray-200 rounded-lg overflow-hidden">
+          <div className={`min-w-0 self-start rounded-lg border border-gray-200 overflow-hidden ${previewOnly ? "" : "lg:sticky lg:top-0"}`}>
             <div className="flex items-center justify-between px-4 py-2.5 bg-[#F8F9FA] border-b border-gray-200">
               <span className="text-xs text-gray-500" style={{ fontWeight: 600 }}>고객 화면 미리보기</span>
               <div className="flex gap-2">
@@ -292,12 +291,16 @@ export function AdminNotices() {
                 <div className="flex gap-1 border border-gray-200 rounded-lg overflow-hidden">
                   <button
                     onClick={() => setPreviewDevice("desktop")}
+                    aria-label="데스크톱 화면"
+                    aria-pressed={previewDevice === "desktop"}
                     className={`p-1 cursor-pointer ${previewDevice === "desktop" ? "bg-gray-200" : ""}`}
                   >
                     <Monitor size={14} className="text-gray-500" />
                   </button>
                   <button
                     onClick={() => setPreviewDevice("mobile")}
+                    aria-label="모바일 화면"
+                    aria-pressed={previewDevice === "mobile"}
                     className={`p-1 cursor-pointer ${previewDevice === "mobile" ? "bg-gray-200" : ""}`}
                   >
                     <Smartphone size={14} className="text-gray-500" />
@@ -305,24 +308,7 @@ export function AdminNotices() {
                 </div>
               </div>
             </div>
-            <div className={`p-4 bg-white ${previewDevice === "mobile" ? "max-w-[390px] mx-auto" : ""}`}>
-              <div className="bg-gray-100 rounded-lg h-32 flex items-center justify-center text-gray-300 mb-3 overflow-hidden">
-                {cover ? (
-                  <img src={cover} alt="cover" className="w-full h-full object-cover" />
-                ) : (
-                  <ImageIcon size={32} />
-                )}
-              </div>
-              <p className={`text-[#111827] mb-1 ${previewMode === "senior" ? "text-lg" : "text-base"}`} style={{ fontWeight: 700 }}>
-                {form.title || "(제목 미리보기)"}
-              </p>
-              <p className={`text-gray-500 ${previewMode === "senior" ? "text-base" : "text-sm"}`}>
-                {previewMode === "senior"
-                  ? (form.summary_senior || "(어르신 요약 미리보기)")
-                  : (form.summary_normal || "(일반 요약 미리보기)")}
-              </p>
-              <p className="mt-3 whitespace-pre-wrap break-words text-sm">{previewMode === "senior" ? form.content_senior || form.content_normal : form.content_normal}</p>
-            </div>
+            <NoticePreview form={form} post={editing} isSenior={previewMode === "senior"} device={previewDevice} />
           </div>
         </div>
       </AdminModal>

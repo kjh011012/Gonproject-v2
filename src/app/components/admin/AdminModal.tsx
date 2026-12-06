@@ -8,14 +8,15 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   keyboardDialog?: boolean;
 }
 
 export function AdminModal({ open, onClose, title, children, footer, size = "md", keyboardDialog = false }: ModalProps) {
   const previousFocus = useRef<HTMLElement | null>(null);
   if (!open) return null;
-  const w = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-lg";
+  const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-[1440px]" };
+  const w = widths[size];
   const frame = `relative bg-white rounded-2xl shadow-xl ${w} w-full max-h-[90vh] flex flex-col`;
   const heading = "text-base text-[#111827] font-bold";
   const body = <>

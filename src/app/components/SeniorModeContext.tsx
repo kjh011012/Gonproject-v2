@@ -10,8 +10,9 @@ const SeniorModeContext = createContext<SeniorModeContextType>({
   toggleSenior: () => {},
 });
 
-export function SeniorModeProvider({ children }: { children: ReactNode }) {
-  const [isSenior, setIsSenior] = useState(false);
+export function SeniorModeProvider({ children, previewMode }: { children: ReactNode; previewMode?: boolean }) {
+  const [enabled, setIsSenior] = useState(false);
+  const isSenior = previewMode ?? enabled;
 
   useEffect(() => {
     if (isSenior) {
@@ -22,7 +23,7 @@ export function SeniorModeProvider({ children }: { children: ReactNode }) {
   }, [isSenior]);
 
   return (
-    <SeniorModeContext.Provider value={{ isSenior, toggleSenior: () => setIsSenior((p) => !p) }}>
+    <SeniorModeContext.Provider value={{ isSenior, toggleSenior: () => { if (previewMode === undefined) setIsSenior((p) => !p); } }}>
       {children}
     </SeniorModeContext.Provider>
   );

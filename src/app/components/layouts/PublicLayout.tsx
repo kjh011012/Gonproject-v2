@@ -84,7 +84,7 @@ const UTILITY_ITEMS = [
 const HIDDEN_NAV_LABELS = new Set(["조합원"]);
 const VISIBLE_NAV_ITEMS = NAV_ITEMS.filter((item) => !HIDDEN_NAV_LABELS.has(item.label));
 
-export function PublicLayout() {
+export function PublicLayout({ previewContent }: { previewContent?: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === "/";
@@ -118,7 +118,12 @@ export function PublicLayout() {
   const transparent = isHome && !scrolled;
 
   return (
-    <div className={`min-h-screen flex flex-col ${isSenior ? "text-[20px] leading-[1.7]" : "text-base leading-[1.6]"}`}>
+    <div onClickCapture={previewContent ? (event) => {
+      if (event.target instanceof Element && event.target.closest("a, button")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    } : undefined} className={`min-h-screen flex flex-col ${isSenior ? "text-[20px] leading-[1.7]" : "text-base leading-[1.6]"}`}>
       <ScrollToTop />
 
       {/* ═══ HEADER ═══ */}
@@ -370,7 +375,7 @@ export function PublicLayout() {
 
       {/* ═══ MAIN ═══ */}
       <main className={`flex-1 ${isHome ? "" : "pt-16 lg:pt-[72px]"} pb-16 md:pb-0`}>
-        <Outlet />
+        {previewContent ?? <Outlet />}
       </main>
 
       {/* ═══ MOBILE BOTTOM NAV ═══ */}
