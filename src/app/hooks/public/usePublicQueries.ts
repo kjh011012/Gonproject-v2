@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { publicApi } from "../../lib/api/public";
+import { pageVisibilityApi } from "../../lib/api/pageVisibility";
 
 function useSimpleQuery<T>(loader: () => Promise<{ data: T }>) {
   const [data, setData] = useState<T | null>(null);
@@ -29,6 +30,10 @@ function useSimpleQuery<T>(loader: () => Promise<{ data: T }>) {
 
 export function usePublicServicesQuery() {
   return useSimpleQuery(() => publicApi.services());
+}
+
+export function usePageVisibilityQuery() {
+  return useSimpleQuery(pageVisibilityApi.visiblePages);
 }
 
 export function usePublicServicesConfigQuery() {

@@ -6,7 +6,7 @@ import {
   Megaphone, PartyPopper, Newspaper, ImageIcon, Images,
   MessageSquare, FileText, HelpCircle,
   BarChart3, Download,
-  Settings, Shield, Bell, ScrollText, Trash2,
+  Settings, Shield, Bell, ScrollText, Trash2, EyeOff,
   ChevronLeft, ChevronDown, ChevronRight, LogOut, Menu, Search, Plus, X, Eye
 } from "lucide-react";
 import logoImg from "../../../assets/f4694bdbad3c9ccbf0dc80f21c4e4f77783ad26f.png";
@@ -66,6 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "공지사항", path: "/admin/notices", icon: Megaphone },
       { label: "건강모임/행사", path: "/admin/events", icon: PartyPopper },
       { label: "언론/자료", path: "/admin/media-docs", icon: Newspaper },
+      { label: "우리 조합 이야기", path: "/admin/coop-stories", icon: Newspaper },
       { label: "사진/후기", path: "/admin/photos", icon: ImageIcon },
       { label: "미디어 라이브러리", path: "/admin/media-lib", icon: Images },
     ],
@@ -89,6 +90,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "설정",
     items: [
       { label: "운영 설정", path: "/admin/settings", icon: Settings },
+      { label: "숨김 페이지", path: "/admin/hidden-pages", icon: EyeOff },
       { label: "계정/권한", path: "/admin/roles", icon: Shield },
       { label: "알림 설정", path: "/admin/notifications", icon: Bell },
       { label: "감사 로그", path: "/admin/audit", icon: ScrollText },

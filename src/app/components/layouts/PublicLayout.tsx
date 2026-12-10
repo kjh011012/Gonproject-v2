@@ -1,19 +1,22 @@
 import { useState, useEffect, useRef } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Menu, X, Phone, Mail, MapPin, Eye, PhoneCall,
+  Menu, X, Phone, Mail, MapPin, Eye,
   ChevronDown, ChevronRight, Heart, LogIn,
   ArrowRight,
   Building2, Clock, Network, Users, Map,
-  Megaphone, Newspaper, Activity, BookOpen,
+  Megaphone, Newspaper, Activity,
   Stethoscope, Home as HomeIcon, BriefcaseMedical, FileHeart,
   HandHeart, Gift, UserPlus, MessageCircle,
 } from "lucide-react";
 import { useSeniorMode } from "../SeniorModeContext";
 import { ScrollToTop } from "../ScrollToTop";
+import { MobileBottomNav } from "../QuickLinksNav";
 import { NavbarBrand } from "../NavbarBrand";
 import { V, C } from "../shared";
+import { managedPageGroup, normalizePagePath } from "../../data/pageVisibility";
+import { usePageVisibilityQuery } from "../../hooks/public/usePublicQueries";
 
 /* ─── Navigation Structure ─── */
 const NAV_ITEMS = [
@@ -24,6 +27,7 @@ const NAV_ITEMS = [
     accent: "#1F4B43",
     children: [
       { label: "인사말", path: "/about/greeting", icon: MessageCircle, desc: "조합장 인사" },
+      { label: "환자권리장전", path: "/about/rights", icon: FileHeart, desc: "환자 권리" },
       { label: "연혁", path: "/about/history", icon: Clock, desc: "발자취" },
       { label: "조직도", path: "/about/organization", icon: Network, desc: "운영 구조" },
       { label: "함께하는 사람들", path: "/about/people", icon: Users, desc: "우리 팀" },
@@ -38,17 +42,16 @@ const NAV_ITEMS = [
     children: [
       { label: "공지사항", path: "/notices", icon: Megaphone, desc: "주요 안내" },
       { label: "언론보도", path: "/community/press", icon: Newspaper, desc: "보도자료" },
-      { label: "건강활동 및 모임", path: "/community", icon: Activity, desc: "건강 프로그램" },
-      { label: "조합원 이야기", path: "/community/daily", icon: BookOpen, desc: "일상 기록" },
+      { label: "소모임", path: "/community/groups", icon: Users, desc: "모임 참여 안내" },
+      { label: "우리의 활동", path: "/community", icon: Activity, desc: "건강활동과 모임 기록" },
     ],
   },
   {
     label: "사업소 안내",
     path: "/services",
-    desc: "OO의원과 재택의료, 가정간호 서비스를 안내합니다.",
+    desc: "의료와 돌봄 서비스를 안내합니다.",
     accent: "#6E958B",
     children: [
-      { label: "환자권리장전", path: "/services/rights", icon: FileHeart, desc: "환자 권리" },
       { label: "OO의원", path: "/services/clinic", icon: Stethoscope, desc: "1차 의료" },
       { label: "OO재택의료센터", path: "/services/homecare", icon: HomeIcon, desc: "방문진료" },
       { label: "OO가정간호센터", path: "/services/nursing", icon: BriefcaseMedical, desc: "가정간호" },
@@ -82,12 +85,32 @@ const UTILITY_ITEMS = [
 ];
 
 const HIDDEN_NAV_LABELS = new Set(["조합원"]);
-const VISIBLE_NAV_ITEMS = NAV_ITEMS.filter((item) => !HIDDEN_NAV_LABELS.has(item.label));
+
+type IsPageVisible = (path: string) => boolean;
+
+export function useIsPageVisible() {
+  return useOutletContext<IsPageVisible>();
+}
 
 export function PublicLayout({ previewContent }: { previewContent?: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const isHome = location.pathname === "/";
+  const { data: visiblePages, error: visibilityError } = usePageVisibilityQuery();
+  const isPageVisible: IsPageVisible = (path) => !managedPageGroup(path)
+    || (visiblePages?.some((visible) => visible === path) ?? false);
+  const currentPath = normalizePagePath(location.pathname);
+  const currentGroup = managedPageGroup(currentPath);
+  let pageContent = <Outlet context={isPageVisible} />;
+  if (currentGroup && !isPageVisible(currentPath)) {
+    pageContent = visiblePages || visibilityError
+      ? <Navigate to={currentGroup.parent} replace />
+      : <p role="status" className="px-6 py-10 text-center">페이지 공개 상태 확인 중…</p>;
+  }
+  const visibleNavItems = NAV_ITEMS.filter((item) => !HIDDEN_NAV_LABELS.has(item.label))
+    .map((item) => ({ ...item, children: item.children.filter((child) => isPageVisible(child.path)) }));
+  const serviceUnits = visibleNavItems.find((item) => item.path === "/services")?.children
+    .filter((child) => managedPageGroup(child.path)) ?? [];
   const { isSenior, toggleSenior } = useSeniorMode();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -167,7 +190,7 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
 
             {/* Desktop Nav */}
             <nav className="hidden lg:flex items-center gap-0">
-              {VISIBLE_NAV_ITEMS.map((item) => {
+              {visibleNavItems.map((item) => {
                 const active = isActive(item.path);
                 const hovered = hoveredNav === item.label;
                 return (
@@ -187,7 +210,7 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
                       style={{ fontWeight: active ? 600 : 500 }}
                     >
                       {item.label}
-                      {item.children && (
+                      {item.children.length > 0 && (
                         <ChevronDown
                           size={13}
                           className={`transition-transform duration-300 ${hovered ? "rotate-180" : ""}`}
@@ -208,7 +231,7 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
 
                     {/* ── Individual Dropdown ── */}
                     <AnimatePresence>
-                      {hovered && item.children && (
+                      {hovered && item.children.length > 0 && (
                         <motion.div
                           initial={{ opacity: 0, y: 6, scale: 0.98 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -300,21 +323,22 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
 
             {/* Mobile actions */}
             <div className="flex lg:hidden items-center justify-between w-full relative z-10">
-              <button
-                onClick={toggleSenior}
-                aria-label={isSenior ? "어르신 모드 끄기" : "어르신 모드 켜기"}
-                className={`flex items-center justify-center p-2 rounded-full text-xs cursor-pointer transition-all ${
-                  isSenior
-                    ? "bg-[#C87C5A] text-white"
-                    : transparent
-                      ? "bg-white/12 text-white"
-                      : "bg-[#F0F0F0] text-[#555]"
+              <Link
+                to="/"
+                onClick={() => setMobileOpen(false)}
+                aria-label="홈으로"
+                className={`grid size-10 place-items-center rounded-full transition-colors ${
+                  transparent
+                    ? "bg-white/12 text-white hover:bg-white/25"
+                    : "bg-[#EFF4EF] text-[#1F4B43] hover:bg-[#E5EEE5]"
                 }`}
               >
-                <Eye size={14} />
-              </button>
+                <HomeIcon size={18} aria-hidden="true" />
+              </Link>
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
+                aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
+                aria-expanded={mobileOpen}
                 className={`p-2 rounded-xl cursor-pointer transition-all ${
                   transparent
                     ? "text-white hover:bg-white/10"
@@ -338,7 +362,7 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
               className="lg:hidden fixed inset-0 top-16 bg-white/98 backdrop-blur-xl z-40 overflow-y-auto"
             >
               <div className="px-5 py-6 space-y-1">
-                {VISIBLE_NAV_ITEMS.map((item) => (
+                {visibleNavItems.map((item) => (
                   <MobileNavGroup key={item.label} item={item} isActive={isActive} onNavigate={() => setMobileOpen(false)} />
                 ))}
                 <div className="pt-4 mt-4 border-t border-[#F0F0F0] space-y-2">
@@ -374,36 +398,38 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
       </header>
 
       {/* ═══ MAIN ═══ */}
-      <main className={`flex-1 ${isHome ? "" : "pt-16 lg:pt-[72px]"} pb-16 md:pb-0`}>
-        {previewContent ?? <Outlet />}
+      <main className={`flex-1 ${isHome ? "" : "pt-16 lg:pt-[72px]"} pb-[calc(4rem+1px+env(safe-area-inset-bottom))] md:pb-0`}>
+        {previewContent ?? pageContent}
       </main>
 
       {/* ═══ MOBILE BOTTOM NAV ═══ */}
-      <MobileBottomNav />
+      <MobileBottomNav isSenior={isSenior} />
 
       {/* ═══ FOOTER ═══ */}
       <footer className="hidden md:block bg-[#0F1A17] text-white/80 mt-auto">
         {/* CTA strip */}
-        <div className="bg-[#1F4B43]">
-          <div className="max-w-[1200px] mx-auto px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div>
-              <p className="text-white text-lg" style={{ fontWeight: 600 }}>함께 만드는 건강한 마을</p>
-              <p className="text-white/50 text-sm">조합원 가입, 자원봉사, 후원으로 함께해 주세요.</p>
-            </div>
-            <div className="flex gap-3">
-              <Link to="/join" className="group px-5 py-2.5 rounded-full bg-white text-[#1F4B43] text-sm hover:bg-[#F7F2E8] transition-colors inline-flex items-center gap-2" style={{ fontWeight: 600 }}>
-                조합원 가입 <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-              <Link to="/donate" className="px-5 py-2.5 rounded-full border border-white/20 text-white text-sm hover:bg-white/10 transition-colors" style={{ fontWeight: 500 }}>
-                후원하기
-              </Link>
+        {!isHome && (
+          <div className="bg-[#1F4B43]">
+            <div className="max-w-[1200px] mx-auto px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div>
+                <p className="text-white text-lg" style={{ fontWeight: 600 }}>함께 만드는 건강한 마을</p>
+                <p className="text-white/50 text-sm">조합원 가입, 자원봉사, 후원으로 함께해 주세요.</p>
+              </div>
+              <div className="flex gap-3">
+                <Link to="/join" className="group px-5 py-2.5 rounded-full bg-white text-[#1F4B43] text-sm hover:bg-[#F7F2E8] transition-colors inline-flex items-center gap-2" style={{ fontWeight: 600 }}>
+                  조합원 가입 <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </Link>
+                <Link to="/donate" className="px-5 py-2.5 rounded-full border border-white/20 text-white text-sm hover:bg-white/10 transition-colors" style={{ fontWeight: 500 }}>
+                  후원하기
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Main footer content */}
         <div className="max-w-[1200px] mx-auto px-6 py-12 md:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${serviceUnits.length ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-10`}>
             {/* Brand */}
             <div className="lg:col-span-1">
               <div className="footer-brand mb-4">
@@ -455,21 +481,17 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
             </div>
 
             {/* Service units */}
-            <div>
+            {serviceUnits.length > 0 && <div>
               <h4 className="text-white mb-4 text-sm" style={{ fontWeight: 600 }}>사업소</h4>
               <div className="space-y-3 text-sm">
-                {[
-                  { name: "oo의원", sub: "1차 의료" },
-                  { name: "oo 재택의료센터", sub: "방문진료" },
-                  { name: "oo가정간호센터", sub: "가정간호" },
-                ].map((s) => (
-                  <div key={s.name}>
-                    <p className="text-white/60" style={{ fontWeight: 500 }}>{s.name}</p>
-                    <p className="text-white/30 text-xs">{s.sub} · {V.대표전화}</p>
+                {serviceUnits.map((unit) => (
+                  <div key={unit.path}>
+                    <p className="text-white/60" style={{ fontWeight: 500 }}>{unit.label}</p>
+                    <p className="text-white/30 text-xs">{unit.desc} · {V.대표전화}</p>
                   </div>
                 ))}
               </div>
-            </div>
+            </div>}
           </div>
 
           {/* Bottom bar */}
@@ -493,35 +515,34 @@ function MobileNavGroup({ item, isActive, onNavigate }: {
   onNavigate: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const groupClassName = `w-full flex items-center justify-between px-4 py-3.5 rounded-xl cursor-pointer transition-all font-semibold ${
+    isActive(item.path) ? "bg-[#1F4B43]/6 text-[#1F4B43]" : open ? "bg-[#F9F8F5] text-[#1F2623]" : "text-[#333] hover:bg-[#FAFAFA]"
+  }`;
+  const GroupIcon = item.children[0]?.icon ?? Building2;
+  const label = (
+    <span className="flex items-center gap-2.5">
+      <span className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: `${item.accent}0D` }}>
+        <GroupIcon size={14} style={{ color: item.accent }} />
+      </span>
+      {item.label}
+    </span>
+  );
+  if (item.children.length === 0) {
+    return <Link to={item.path} onClick={onNavigate} className={groupClassName}>{label}</Link>;
+  }
+
   return (
     <div className="rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl cursor-pointer transition-all ${
-          isActive(item.path)
-            ? "bg-[#1F4B43]/6 text-[#1F4B43]"
-            : open
-              ? "bg-[#F9F8F5] text-[#1F2623]"
-              : "text-[#333] hover:bg-[#FAFAFA]"
-        }`}
-        style={{ fontWeight: 600 }}
+        aria-expanded={open}
+        className={groupClassName}
       >
-        <span className="flex items-center gap-2.5">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center"
-            style={{ background: `${item.accent}0D` }}
-          >
-            {item.children?.[0]?.icon && (() => {
-              const FirstIcon = item.children[0].icon;
-              return <FirstIcon size={14} style={{ color: item.accent }} />;
-            })()}
-          </div>
-          {item.label}
-        </span>
+        {label}
         <ChevronDown size={18} className={`text-[#BBB] transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>
-        {open && item.children && (
+        {open && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
@@ -553,96 +574,4 @@ function MobileNavGroup({ item, isActive, onNavigate }: {
       </AnimatePresence>
     </div>
   );
-}
-
-/* ── Mobile Bottom Nav ── */
-function MobileBottomNav() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { isSenior } = useSeniorMode();
-
-  const items = [
-    { icon: "home", label: "홈", path: "/" },
-    { icon: "info", label: "소개", path: "/about" },
-    { icon: "phone", label: "전화", path: null, action: () => alert(`대표전화: ${V.대표전화}`) },
-    { icon: "community", label: "소식", path: "/community" },
-    { icon: "services", label: "서비스", path: "/services" },
-  ];
-
-  return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-[#E5E5E5] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] md:hidden">
-      <div className="grid grid-cols-5 h-14">
-        {items.map((item) => {
-          const isActiveItem = item.path !== null && (item.path === "/" ? location.pathname === "/" : location.pathname.startsWith(item.path));
-          const isPhone = item.path === null;
-
-          if (isPhone) {
-            return (
-              <button
-                key={item.label}
-                onClick={item.action}
-                className="flex flex-col items-center justify-center gap-0.5 cursor-pointer relative"
-              >
-                <div className="w-11 h-11 rounded-full bg-[#1F4B43] flex items-center justify-center -mt-4 shadow-lg border-2 border-white">
-                  <PhoneCall size={20} className="text-white" />
-                </div>
-                <span className={`text-[#1F4B43] ${isSenior ? "text-[11px]" : "text-[10px]"}`} style={{ fontWeight: 600 }}>
-                  {item.label}
-                </span>
-              </button>
-            );
-          }
-
-          return (
-            <Link
-              key={item.label}
-              to={item.path!}
-              className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                isActiveItem ? "text-[#1F4B43]" : "text-[#BDBDBD]"
-              }`}
-            >
-              <BottomNavIcon name={item.icon} active={!!isActiveItem} />
-              <span className={`${isSenior ? "text-[11px]" : "text-[10px]"}`} style={{ fontWeight: isActiveItem ? 700 : 500 }}>
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-      <div className="h-[env(safe-area-inset-bottom)]" />
-    </nav>
-  );
-}
-
-function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
-  const sw = active ? 2.5 : 1.8;
-  const sz = 20;
-  const icons: Record<string, React.ReactNode> = {
-    home: (
-      <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    ),
-    info: (
-      <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
-      </svg>
-    ),
-    phone: (
-      <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
-      </svg>
-    ),
-    community: (
-      <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
-    services: (
-      <svg width={sz} height={sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-      </svg>
-    ),
-  };
-  return <>{icons[name] || null}</>;
 }

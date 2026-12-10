@@ -1,0 +1,3 @@
+export const OFFICE_STREET_ADDRESS = "강원 횡성군 횡성읍 한우로 324";
+export const OFFICE_ADDRESS = `${OFFICE_STREET_ADDRESS} 2층`;
+export const OFFICE_COORDINATES = "37.4865049,127.9882527";

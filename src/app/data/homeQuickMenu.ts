@@ -1,42 +1,44 @@
 import {
-  Activity,
   HandHeart,
-  MapPin,
+  PhoneCall,
   Stethoscope,
+  Users,
 } from "lucide-react";
 import type { QuickMenuItem } from "../components/QuickMenuSection";
 
-export const HOME_QUICK_MENU_ITEMS: QuickMenuItem[] = [
+export const HOME_QUICK_MENU_ITEMS: (QuickMenuItem & { fallbackHref?: string })[] = [
+  {
+    title: "조합소개",
+    description: "",
+    href: "/about",
+    icon: Users,
+    color: "#45604A",
+    lightColor: "#D0F1CB",
+  },
   {
     title: "방문진료 신청",
     description: "",
     href: "/services/homecare",
+    fallbackHref: "/services",
     icon: Stethoscope,
-    eyebrow: "찾아가는 진료",
-    accent: "#5E7698",
+    color: "#27636A",
+    lightColor: "#BDECF2",
   },
   {
     title: "돌봄서비스",
     description: "",
     href: "/services/nursing",
+    fallbackHref: "/services",
     icon: HandHeart,
-    eyebrow: "건강 돌봄",
-    accent: "#4E6E90",
+    color: "#98513E",
+    lightColor: "#FFD4C8",
   },
   {
-    title: "건강활동 및 모임",
+    title: "상담 문의",
     description: "",
-    href: "/community",
-    icon: Activity,
-    eyebrow: "건강 활동",
-    accent: "#3E8C86",
-  },
-  {
-    title: "오시는길",
-    description: "",
-    href: "/about/directions",
-    icon: MapPin,
-    eyebrow: "위치 안내",
-    accent: "#416E58",
+    href: "/inquiries",
+    icon: PhoneCall,
+    color: "#77552D",
+    lightColor: "#FFE0AA",
   },
 ];

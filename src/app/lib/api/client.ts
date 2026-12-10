@@ -44,7 +44,7 @@ export async function requestJson<T>(path: string, init: RequestInit = {}, base 
   }
 
   if (base === PHASE1_API_BASE_URL && (response.status === 401 || response.status === 403)
-      && /^\/admin\/(notices|events|media-docs|uploads)(?:[/?]|$)/.test(path)) {
+      && /^\/admin\/(notices|events|media-docs|coop-stories|uploads|page-visibility)(?:[/?]|$)/.test(path)) {
     window.dispatchEvent(new Event(ADMIN_SESSION_ENDED));
   }
 

@@ -1,7 +1,8 @@
 import { PHASE1_API_BASE_URL, requestJson } from "./client";
 
-export type Board = "notices" | "events" | "media-docs";
+export type Board = "notices" | "events" | "media-docs" | "coop-stories";
 export type PostKind = "general" | "video";
+export type PostSearchField = "title" | "author";
 export type PostStatus = "draft" | "published" | "scheduled" | "hidden" | "archived";
 
 export const POST_STATUS_LABELS: Record<PostStatus, string> = {
@@ -12,6 +13,7 @@ export const POST_CATEGORIES: Record<Board, string[]> = {
   notices: ["일반", "긴급", "조합원"],
   events: ["건강모임", "건강활동", "행사", "사진/후기"],
   "media-docs": ["언론", "자료", "서식"],
+  "coop-stories": ["조합 소식", "운영 보고", "칼럼"],
 };
 
 export interface PostLink {
@@ -38,6 +40,7 @@ export interface Post {
   extraImage: string | null;
   videoId: string;
   source: string;
+  authorName?: string;
   externalUrl: string;
   reportDate: string | null;
   eventDate: string | null;
@@ -141,7 +144,7 @@ export const postApi = {
   upload: (file: File, kind: "image" | "attachment") =>
     request<{ id: string }>(`/admin/uploads${query({ kind, filename: file.name })}`, "POST", file,
       { "Content-Type": file.type || "application/octet-stream" }),
-  publicList: (board: Board, params: { page?: number; pageSize?: number; q?: string; kind?: PostKind; category?: string; home?: boolean }) =>
+  publicList: (board: Board, params: { page?: number; pageSize?: number; q?: string; searchField?: PostSearchField; kind?: PostKind; category?: string; home?: boolean }) =>
     request<Post[]>(`/public/${board}${query(params)}`),
   publicDetail: (board: Board, id: number) => request<Post>(`/public/${board}/${id}`),
   view: (board: Board, id: number) => request<{ viewCount: number }>(`/public/${board}/${id}/view`, "POST"),

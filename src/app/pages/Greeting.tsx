@@ -152,6 +152,13 @@ export function GreetingPage() {
                   조합소개 보기
                 </Link>
                 <Link
+                  to="/about/rights"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#D6CCBC] text-[#1F4B43] text-sm hover:bg-[#F9F8F5] transition-colors"
+                  style={{ fontWeight: 600 }}
+                >
+                  환자권리장전
+                </Link>
+                <Link
                   to="/join"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#1F4B43] text-[#1F4B43] text-sm hover:bg-[#1F4B43]/5 transition-colors"
                   style={{ fontWeight: 600 }}

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { OFFICE_ADDRESS } from "../data/office";
 import {
   ChevronDown,
   CheckCircle2,
@@ -13,7 +14,7 @@ export const V = {
   조합명_영문: "Gangwon Rural Community Healthcare Social Cooperative",
   대표전화: "추후 개통예정",
   카카오채널: "추후 개설예정",
-  주소: "추후 게시예정",
+  주소: OFFICE_ADDRESS,
   운영시간: "추후 게시예정",
   이메일: "추후 게시예정",
   출자금_최저: "5만 원",

@@ -265,7 +265,7 @@ export function ScheduleField({ editor }: { editor: PostEditor }) {
   </Field>;
 }
 
-export function PanelPostForm({ board, editor }: { board: "events" | "media-docs"; editor: PostEditor }) {
+export function PanelPostForm({ board, editor }: { board: "events" | "media-docs" | "coop-stories"; editor: PostEditor }) {
   const { form, setForm } = editor;
   function text(key: keyof PostForm, label: string, type = "text") {
     const value = String(form[key] ?? "");
@@ -291,8 +291,8 @@ export function PanelPostForm({ board, editor }: { board: "events" | "media-docs
         <option>안내만</option><option>모집중</option><option>마감</option>
       </select></Field>
     </> : <>
-      {text("source", "출처")}
-      {text("report_date", "발행일", "date")}
+      {text("source", board === "coop-stories" ? "작성자" : "출처")}
+      {board === "media-docs" && text("report_date", "발행일", "date")}
       {text("external_url", "원문 URL", "url")}
     </>}
     <Field label="게시 상태"><select className={fieldClass} value={form.status}

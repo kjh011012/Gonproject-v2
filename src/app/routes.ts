@@ -1,10 +1,11 @@
-import { createHashRouter } from "react-router";
+import { createHashRouter, redirect } from "react-router";
 import { PublicLayout } from "./components/layouts/PublicLayout";
 import { AdminAccess } from "./components/layouts/AdminAccess";
 import { HomePage } from "./pages/Home";
 import { AboutPage } from "./pages/About";
 import { AboutIntroPage } from "./pages/AboutIntro";
 import { GreetingPage } from "./pages/Greeting";
+import { DirectionsPage } from "./pages/Directions";
 import { ServicesPage } from "./pages/Services";
 import { JoinPage } from "./pages/Join";
 import { CommunityPage } from "./pages/Community";
@@ -28,12 +29,13 @@ import { AdminOpsConsolePage } from "./pages/admin/AdminOpsConsolePage";
 import { AdminCatalogPage } from "./pages/admin/AdminCatalogPage";
 import { AdminStaffPage } from "./pages/admin/AdminStaffPage";
 import { AdminEventsPage } from "./pages/admin/AdminEventsPage";
-import { AdminMediaDocsPage } from "./pages/admin/AdminMediaDocsPage";
+import { AdminCoopStoriesPage, AdminMediaDocsPage } from "./pages/admin/AdminMediaDocsPage";
 import { AdminPhotosPage } from "./pages/admin/AdminPhotosPage";
 import { AdminMediaLibPage } from "./pages/admin/AdminMediaLibPage";
 import { AdminTemplatesPage } from "./pages/admin/AdminTemplatesPage";
 import { AdminFAQPage } from "./pages/admin/AdminFAQPage";
 import { AdminOpsSettingsPage } from "./pages/admin/AdminOpsSettingsPage";
+import { AdminHiddenPages } from "./pages/admin/AdminHiddenPages";
 import { AdminAccountsPage } from "./pages/admin/AdminAccountsPage";
 import { AdminNotificationsPage } from "./pages/admin/AdminNotificationsPage";
 import { AdminAuditPage } from "./pages/admin/AdminAuditPage";
@@ -53,13 +55,14 @@ export const router = createHashRouter([
       /* ── 조합소개 ── */
       { path: "about", Component: AboutIntroPage },
       { path: "about/greeting", Component: GreetingPage },
+      { path: "about/rights", Component: SubpagePlaceholder },
       { path: "about/history", Component: SubpagePlaceholder },
       { path: "about/organization", Component: SubpagePlaceholder },
       { path: "about/people", Component: PeoplePage },
-      { path: "about/directions", Component: SubpagePlaceholder },
+      { path: "about/directions", Component: DirectionsPage },
       /* ── 사업소 안내 ── */
       { path: "services", Component: ServicesPage },
-      { path: "services/rights", Component: SubpagePlaceholder },
+      { path: "services/rights", loader: () => redirect("/about/rights") },
       { path: "services/clinic", Component: SubpagePlaceholder },
       { path: "services/homecare", Component: SubpagePlaceholder },
       { path: "services/nursing", Component: SubpagePlaceholder },
@@ -67,7 +70,9 @@ export const router = createHashRouter([
       { path: "community", Component: CommunityPage },
       { path: "community/press", Component: CommunityPage },
       { path: "community/resources", Component: CommunityPage },
-      { path: "community/daily", Component: CommunityPage },
+      { path: "community/groups", Component: CommunityPage },
+      { path: "community/daily", loader: () => redirect("/community") },
+      { path: "community/daily/:id", loader: () => redirect("/community") },
       { path: "community/:type/:id", Component: CommunityDetailPage },
       { path: "notices", Component: CommunityPage },
       /* ── 참여 ── */
@@ -103,6 +108,7 @@ export const router = createHashRouter([
       { path: "notices", Component: AdminNotices },
       { path: "events", Component: AdminEventsPage },
       { path: "media-docs", Component: AdminMediaDocsPage },
+      { path: "coop-stories", Component: AdminCoopStoriesPage },
       { path: "photos", Component: AdminPhotosPage },
       { path: "media-lib", Component: AdminMediaLibPage },
       // 문의/CS
@@ -114,6 +120,7 @@ export const router = createHashRouter([
       { path: "export", Component: AdminExport },
       // 설정 (각각 독립 페이지)
       { path: "settings", Component: AdminOpsSettingsPage },
+      { path: "hidden-pages", Component: AdminHiddenPages },
       { path: "roles", Component: AdminAccountsPage },
       { path: "notifications", Component: AdminNotificationsPage },
       { path: "audit", Component: AdminAuditPage },

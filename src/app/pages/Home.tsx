@@ -1,32 +1,28 @@
-import { V } from "../components/shared";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
-import { motion, AnimatePresence } from "motion/react";
-import type { Variants } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
-  Heart,
-  Users,
   ChevronDown,
-  ChevronRight as ChevronRightIcon,
-  Shield,
-  Phone,
-  Clock,
-  PhoneCall,
-  Activity,
 } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
-import { PostViews } from "../components/PostViews";
+import { useIsPageVisible } from "../components/layouts/PublicLayout";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { DesktopQuickLinks } from "../components/QuickLinksNav";
 import { QuickMenuSection } from "../components/QuickMenuSection";
+import { OfficeDirections } from "../components/OfficeDirections";
 import { FoundingMeetingPopup } from "../components/FoundingMeetingPopup";
-import { ArticlePreview } from "../components/ArticlePreview";
-import { postDate, postImage } from "../lib/api/posts";
-import type { Post } from "../lib/api/posts";
+import { HomeStoryCarousel } from "../components/HomeStoryCarousel";
+import { HomePressCarousel } from "../components/HomePressCarousel";
+import { postDate } from "../lib/api/posts";
 import { PublicPostFeedback, usePublicPosts } from "../hooks/public/usePosts";
 import { HOME_QUICK_MENU_ITEMS } from "../data/homeQuickMenu";
 import mainHero1 from "../../assets/main_hero1.jpg";
 import mainHero3 from "../../assets/main_hero3.jpg";
+import cooperativeGuideImage from "../../assets/home-guide-cooperative.webp";
+import servicesGuideImage from "../../assets/home-guide-services.webp";
+import membershipGuideImage from "../../assets/home-guide-membership.webp";
+import "./Home.css";
 
 /* ─── Images ─── */
 const IMG = {
@@ -36,12 +32,6 @@ const IMG = {
   hero3: mainHero3,
   village:
     "https://images.unsplash.com/photo-1765510103179-0c2f628d2ff2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBydXJhbCUyMHZpbGxhZ2UlMjBtb3VudGFpbiUyMGNvbW11bml0eSUyMGdhdGhlcmluZyUyMHdhcm18ZW58MXx8fHwxNzcyODk0Mzk0fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-  homeVisit:
-    "https://images.unsplash.com/photo-1770822788455-f14be32b0d00?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxlbGRlcmx5JTIwY2FyZSUyMGhvbWUlMjB2aXNpdCUyMGRvY3RvciUyMGNvbnN1bHRhdGlvbiUyMHdhcm18ZW58MXx8fHwxNzcyODk0Mzk0fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-  forest:
-    "https://images.unsplash.com/photo-1712718503955-87933d7a330c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxrb3JlYW4lMjBmb3Jlc3QlMjBoZWFsaW5nJTIwbmF0dXJlJTIwd2VsbG5lc3MlMjB0cmFpbCUyMGdyZWVufGVufDF8fHx8MTc3Mjg5NDM5NHww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-  community:
-    "https://images.unsplash.com/photo-1758798471100-a98fc12bc76c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjb21tdW5pdHklMjBoZWFsdGglMjB3ZWxsbmVzcyUyMGdhdGhlcmluZyUyMG91dGRvb3J8ZW58MXx8fHwxNzcyOTQ3MjA2fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
   elderly:
     "https://images.unsplash.com/photo-1552666146-a8b42692780a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzZW5pb3IlMjBlbGRlcmx5JTIwd2Fsa2luZyUyMHBhcmslMjBzdW5yaXNlJTIwcGVhY2VmdWx8ZW58MXx8fHwxNzcyODk0Mzk1fDA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
   caregiver:
@@ -56,101 +46,22 @@ const IMG = {
 };
 
 /* ─── Helpers ─── */
-const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.7, ease: "easeOut" },
-  },
-};
-const stagger = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.12 } },
-};
 const QUICK_MENU_REVEAL_START = 88;
 const QUICK_MENU_REVEAL_DISTANCE = 140;
+const HOME_SECTION_BACKGROUND = "bg-white bg-[linear-gradient(155deg,#FFFFFF_28%,#F6F8FA_62%,#FFFFFF_93%)]";
+const HOME_SECTION_CONTAINER = "mx-auto w-full max-w-[1180px] px-5 sm:px-6 md:w-[calc(100%-19rem)] md:px-0 xl:w-[calc(100%-23rem)]";
+
+const HOME_CARD_TRACK = "gap-5 max-md:flex max-md:snap-x max-md:snap-mandatory max-md:overflow-x-auto max-md:pb-4 md:grid";
+const HOME_CARD_SLIDE = "min-w-0 max-md:shrink-0 max-md:basis-[86%] max-md:snap-start";
+
+const HOME_GUIDE_LINKS = [
+  { to: "/about", title: "조합 소개", image: cooperativeGuideImage },
+  { to: "/services", title: "사업소 안내", image: servicesGuideImage },
+  { to: "/join", title: "조합원 가입", image: membershipGuideImage },
+];
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
-}
-
-function useCustomInView(margin = "-80px") {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          obs.disconnect();
-        }
-      },
-      { rootMargin: margin },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [margin]);
-  return { ref, inView };
-}
-
-function AnimSection({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const { ref, inView } = useCustomInView("-80px");
-  return (
-    <motion.div
-      ref={ref}
-      initial="hidden"
-      animate={inView ? "visible" : "hidden"}
-      variants={stagger}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function CountUp({
-  end,
-  suffix = "",
-  duration = 2000,
-}: {
-  end: number;
-  suffix?: string;
-  duration?: number;
-}) {
-  const [count, setCount] = useState(0);
-  const { ref, inView } = useCustomInView("-40px");
-
-  useEffect(() => {
-    if (!inView) return;
-    let start = 0;
-    const step = Math.ceil(end / (duration / 16));
-    const timer = setInterval(() => {
-      start += step;
-      if (start >= end) {
-        setCount(end);
-        clearInterval(timer);
-      } else {
-        setCount(start);
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [inView, end, duration]);
-
-  return (
-    <span ref={ref as any}>
-      {count.toLocaleString()}
-      {suffix}
-    </span>
-  );
 }
 
 /* ─── Hero slides ─── */
@@ -210,123 +121,12 @@ function highlightTitleLine(line: string, slideIndex: number) {
   );
 }
 
-function HomePostCard({ post, senior, path }: { post: Post; senior: boolean; path: string }) {
-  const isVideo = post.kind === "video" && Boolean(post.videoId);
-  const foundingNotice = post.board === "notices" && post.id === 12;
-  const summary = senior ? post.summarySenior || post.summaryNormal : post.summaryNormal;
-  const image = postImage(post);
-  const card = (
-    <Link to={`${path}/${post.id}`} className="group flex gap-4">
-      <div className="w-[38%] shrink-0 rounded-lg overflow-hidden aspect-[4/3] bg-[#F7F2E8]">
-        {isVideo ? (
-          <iframe
-            src={`https://www.youtube.com/embed/${post.videoId}?autoplay=1&mute=1&loop=1&playlist=${post.videoId}&controls=0&rel=0&playsinline=1`}
-            title={post.title} loading="lazy" tabIndex={-1}
-            allow="autoplay; encrypted-media; picture-in-picture" className="pointer-events-none h-full w-full border-0"
-          />
-        ) : image && <ImageWithFallback src={image} alt={post.title}
-          className={`w-full h-full object-cover ${foundingNotice ? "object-[center_20%]" : ""}`} />}
-      </div>
-      <div className="flex-1 flex flex-col justify-between py-0.5 min-w-0">
-        <div>
-          <span className="text-[12px] text-[#7A8584] mb-1.5 block" style={{ fontWeight: 500 }}>{post.source || (isVideo ? "영상" : post.category)}</span>
-          <h4 className="text-[#1F2623] text-[14px] leading-snug mb-1.5 group-hover:text-[#1F4B43] transition-colors line-clamp-2" style={{ fontWeight: 700 }}>{post.title}</h4>
-          <p className={`text-[#8C8C8C] text-[12px] leading-relaxed line-clamp-2 ${foundingNotice ? "" : "hidden sm:block"}`}>{summary}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-[#ABABAB]">
-          <span>{postDate(post)}</span>
-          <PostViews count={post.viewCount} />
-          <span className="flex items-center gap-1 text-[#7A8584] group-hover:text-[#1F4B43] transition-colors" style={{ fontWeight: 500 }}>{isVideo ? "영상 보기" : "보기"} <ArrowRight size={10} /></span>
-        </div>
-      </div>
-    </Link>
-  );
-  return isVideo ? card : <ArticlePreview title={post.title} body={<p>{summary}</p>}>{card}</ArticlePreview>;
-}
-
-/* ─── FAQ ─── */
-const FAQ_DATA = [
-  {
-    q: "조합에 가입하면 뭐가 달라지나요?",
-    a: "조합원은 건강 프로그램 안내를 우선 받고, 총회 참여 등 운영에 함께할 수 있습니다.",
-  },
-  {
-    q: "출자금은 꼭 내야 하나요?",
-    a: "출자금은 조합의 공동 운영 기반입니다. 최소 5만 원부터 가능합니다.",
-  },
-  {
-    q: "거동이 불편해도 이용할 수 있나요?",
-    a: "방문진료와 재택의료 서비스로 집에서도 의료를 받으실 수 있습니다.",
-  },
-  {
-    q: "가족도 함께 혜택을 받나요?",
-    a: "가족 적용 범위는 조합 운영 정책에 따릅니다. 상담 시 안내드립니다.",
-  },
-];
-
-const HOME_VIDEO_SHOWCASE = {
-  // Vite base 경로를 따라가도록 구성 (서브경로 배포/빌드 산출물 직접 확인 시에도 동작)
-  src: `${import.meta.env.BASE_URL}videos/home-news.mp4`,
-};
-
-const HOME_VIDEO_PLAYLIST = [
-  {
-    id: "mp4-home-news",
-    title: "조합 소식 영상 (MP4)",
-    type: "mp4" as const,
-    src: HOME_VIDEO_SHOWCASE.src,
-    thumbnail: IMG.homeVisit,
-    source: "로컬 업로드 영상",
-  },
-  {
-    id: "yt-c_lq6X_AT8w",
-    title: "",
-    type: "youtube" as const,
-    youtubeId: "c_lq6X_AT8w",
-    thumbnail: "https://i.ytimg.com/vi/c_lq6X_AT8w/mqdefault.jpg",
-    source: "YouTube",
-  },
-  {
-    id: "yt-pHq3vEC1KMM",
-    title: "",
-    type: "youtube" as const,
-    youtubeId: "pHq3vEC1KMM",
-    thumbnail: "https://i.ytimg.com/vi/pHq3vEC1KMM/mqdefault.jpg",
-    source: "YouTube",
-  },
-  {
-    id: "yt-q8eo16u92Go",
-    title: "",
-    type: "youtube" as const,
-    youtubeId: "q8eo16u92Go",
-    thumbnail: "https://i.ytimg.com/vi/q8eo16u92Go/mqdefault.jpg",
-    source: "YouTube",
-  },
-  {
-    id: "yt-Vwuv_uzY6wk",
-    title: "",
-    type: "youtube" as const,
-    youtubeId: "Vwuv_uzY6wk",
-    thumbnail: "https://i.ytimg.com/vi/Vwuv_uzY6wk/mqdefault.jpg",
-    source: "YouTube",
-  },
-];
-
 export function HomePage() {
   const { isSenior } = useSeniorMode();
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const isPageVisible = useIsPageVisible();
+  const reduceMotion = useReducedMotion();
   const [heroIdx, setHeroIdx] = useState(0);
   const [heroScrollY, setHeroScrollY] = useState(0);
-  const [homeNoticeTab, setHomeNoticeTab] = useState<"일반" | "영상">("일반");
-  const [homePressTab, setHomePressTab] = useState<"일반" | "영상">("일반");
-  const [selectedVideoId, setSelectedVideoId] = useState(
-    HOME_VIDEO_PLAYLIST[0].id,
-  );
-  const [videoTab, setVideoTab] = useState<"mp4" | "youtube">("mp4");
-  const [youtubeTitles, setYoutubeTitles] = useState<
-    Record<string, string>
-  >({});
-
   useEffect(() => {
     let frameId = 0;
 
@@ -356,63 +156,16 @@ export function HomePage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    const youtubeItems = HOME_VIDEO_PLAYLIST.filter(
-      (item) => item.type === "youtube",
-    );
-
-    const loadTitles = async () => {
-      const entries = await Promise.all(
-        youtubeItems.map(async (item) => {
-          const url = `https://www.youtube.com/watch?v=${item.youtubeId}`;
-          try {
-            const res = await fetch(
-              `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`,
-            );
-            if (!res.ok) return [item.id, item.title || "YouTube 영상"] as const;
-            const data = (await res.json()) as { title?: string };
-            return [
-              item.id,
-              data.title?.trim() || item.title || "YouTube 영상",
-            ] as const;
-          } catch {
-            return [item.id, item.title || "YouTube 영상"] as const;
-          }
-        }),
-      );
-
-      if (!active) return;
-      setYoutubeTitles(Object.fromEntries(entries));
-    };
-
-    loadTitles();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const filtered = HOME_VIDEO_PLAYLIST.filter(
-      (item) => item.type === videoTab,
-    );
-    if (!filtered.some((item) => item.id === selectedVideoId)) {
-      setSelectedVideoId(filtered[0]?.id ?? HOME_VIDEO_PLAYLIST[0].id);
-    }
-  }, [videoTab, selectedVideoId]);
-
   const heroSlide = HERO_SLIDES[heroIdx];
   const heroSubtitle =
     isSenior ? heroSlide.seniorSub : heroSlide.sub;
-  const selectedVideo =
-    HOME_VIDEO_PLAYLIST.find((item) => item.id === selectedVideoId) ??
-    HOME_VIDEO_PLAYLIST[0];
-  const homeNotices = usePublicPosts("notices", { home: true, kind: homeNoticeTab === "영상" ? "video" : "general" });
-  const homePress = usePublicPosts("media-docs", { home: true, kind: homePressTab === "영상" ? "video" : "general" });
-  const dailyStories = usePublicPosts("events", { home: true });
-  const filteredVideoList = HOME_VIDEO_PLAYLIST.filter(
-    (item) => item.type === videoTab,
-  );
+  const homeNotices = usePublicPosts("notices", { pageSize: 4 });
+  const revealCard = (index: number) => ({
+    initial: reduceMotion ? false as const : { opacity: 0, y: 16 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, amount: 0.2 },
+    transition: { duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : index * 0.075, ease: "easeOut" as const },
+  });
   const quickMenuRevealProgress = clamp(
     (heroScrollY - QUICK_MENU_REVEAL_START) /
       QUICK_MENU_REVEAL_DISTANCE,
@@ -428,6 +181,7 @@ export function HomePage() {
   return (
     <div className="bg-[#F5F2EA]">
       <FoundingMeetingPopup />
+      <DesktopQuickLinks isSenior={isSenior} reduceMotion={reduceMotion} />
       {/* ═══ HERO — quick menu sits at the bottom edge above the next section ═══ */}
       <section className="relative min-h-[100dvh]">
         <div className="absolute inset-0 overflow-hidden">
@@ -475,7 +229,6 @@ export function HomePage() {
                   <h1
                     className={`mb-5 text-white ${isSenior ? "text-[32px] md:text-[40px] lg:text-[46px]" : "text-[28px] md:text-[38px] lg:text-[48px]"}`}
                     style={{
-                      fontFamily: "'Noto Serif KR', serif",
                       fontWeight: 700,
                       lineHeight: 1.24,
                       letterSpacing: "-0.02em",
@@ -557,48 +310,7 @@ export function HomePage() {
               transform: `translateY(${quickMenuRevealProgress * 16}px)`,
             }}
           >
-            <div className="hidden md:block">
-              <div className="grid grid-cols-4 divide-x divide-white/15">
-                {[
-                  {
-                    value: 2025,
-                    suffix: "년",
-                    label: "설립연도",
-                  },
-                  {
-                    value: 3,
-                    suffix: "개소",
-                    label: "사업소 운영",
-                  },
-                  {
-                    value: 365,
-                    suffix: "일",
-                    label: "연중 케어 시스템",
-                  },
-                  {
-                    value: 100,
-                    suffix: "%",
-                    label: "비영리 운영",
-                  },
-                ].map((s) => (
-                  <div key={s.label} className="px-4 text-center">
-                    <p
-                      className="mb-0.5 text-white text-xl md:text-2xl"
-                      style={{
-                        fontFamily: "'Noto Serif KR', serif",
-                        fontWeight: 900,
-                      }}
-                    >
-                      <CountUp end={s.value} suffix={s.suffix} />
-                    </p>
-                    <p className="text-xs text-white/40">
-                      {s.label}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="mt-5 flex items-center justify-center gap-1 text-white/55">
+            <div className="flex items-center justify-center gap-1 text-white/55">
               <span
                 className="text-[11px]"
                 style={{ letterSpacing: "0.16em", fontWeight: 600 }}
@@ -628,7 +340,10 @@ export function HomePage() {
               }}
             >
               <QuickMenuSection
-                items={HOME_QUICK_MENU_ITEMS}
+                items={HOME_QUICK_MENU_ITEMS.map((item) => ({
+                  ...item,
+                  href: item.fallbackHref && !isPageVisible(item.href) ? item.fallbackHref : item.href,
+                }))}
                 isSenior={isSenior}
               />
             </div>
@@ -636,686 +351,81 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ═══ MEMBERSHIP HUB ═══ */}
-      <section className="relative hidden overflow-hidden bg-[#ECECEC] pb-14 pt-12 md:block md:pb-16 md:pt-20">
-        <div className="pointer-events-none absolute -left-12 bottom-0 h-44 w-44 rounded-full bg-[#A8D7A0]/35 blur-2xl" />
-        <div className="pointer-events-none absolute -right-10 top-8 h-36 w-36 rounded-full bg-[#B4E1C8]/40 blur-2xl" />
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
-          <AnimSection>
-            <motion.div variants={fadeUp} className="text-center">
-              <h2
-                className="text-[24px] md:text-[32px] tracking-[-0.015em]"
-                style={{
-                  fontFamily: "'Noto Serif KR', serif",
-                  fontWeight: 700,
-                }}
-              >
-                <span className="text-[#2F3735]">찾아가는</span>{" "}
-                <span className="text-[#2A6A5F]">의료</span>,{" "}
-                <span className="text-[#2F3735]">함께하는</span>{" "}
-                <span className="text-[#D47A46]">건강</span>
-                <br />
-                <span className="text-[#1F4B43]">
-                  강원 농산어촌 의사협
-                </span>
-              </h2>
-            </motion.div>
-          </AnimSection>
-
-          <AnimSection>
-            <motion.div variants={fadeUp} className="mx-auto mt-7 grid max-w-[640px] grid-cols-1 gap-3 sm:grid-cols-3">
-              <Link
-                to="/about"
-                className="group flex h-[152px] flex-col items-center justify-center rounded-[14px] bg-[#6F89AF] text-white shadow-[0_16px_28px_-24px_rgba(22,39,54,0.8)] transition-transform hover:-translate-y-0.5"
-              >
-                <Users size={44} strokeWidth={1.9} />
-                <p
-                  className="mt-3 text-[22px] leading-none"
-                  style={{ fontWeight: 700 }}
-                >
-                  조합 소개
-                </p>
-                <p className="mt-1 text-[13px] text-white/88">
-                  강원농산어촌의사협이란?
-                </p>
-              </Link>
-
-              <Link
-                to="/join"
-                className="group flex h-[152px] flex-col items-center justify-center rounded-[14px] bg-[#E67A3A] text-white shadow-[0_16px_28px_-24px_rgba(58,31,20,0.72)] transition-transform hover:-translate-y-0.5"
-              >
-                <Heart size={44} strokeWidth={1.9} />
-                <p className="mt-3 text-[22px] leading-none" style={{ fontWeight: 700 }}>조합원 가입</p>
-                <p className="mt-1 text-[13px] text-white/88">건강공동체 참여</p>
-              </Link>
-
-              <Link
-                to="/inquiries"
-                className="group flex h-[152px] flex-col items-center justify-center rounded-[14px] bg-[#9A6A50] text-white shadow-[0_16px_28px_-24px_rgba(35,25,21,0.65)] transition-transform hover:-translate-y-0.5"
-              >
-                <PhoneCall size={44} strokeWidth={1.9} />
-                <p className="mt-3 text-[22px] leading-none" style={{ fontWeight: 700 }}>상담 문의</p>
-                <p className="mt-1 text-[13px] text-white/88">이용 안내</p>
-              </Link>
-            </motion.div>
-          </AnimSection>
-
-        </div>
-      </section>
-
-      {/* ═══ NOTICES & PRESS — 좌우 2열 ═══ */}
-      <section className="bg-white py-14 md:py-18">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
-          <AnimSection className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-            {/* ── 좌측: 공지사항 ── */}
-            <motion.div variants={fadeUp} role="region" aria-labelledby="home-notices-title">
-              <div className="flex items-center justify-between mb-6">
-                <h2 id="home-notices-title" className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>공지사항</h2>
-                <div className="flex items-center gap-5">
-                  <div className="flex items-center gap-3">
-                    {(["일반", "영상"] as const).map((tab, idx) => {
-                      const active = homeNoticeTab === tab;
-                      return (
-                        <div key={tab} className="flex items-center gap-3">
-                          {idx > 0 ? (
-                            <span className="text-[#CEC6BB] text-[13px]">|</span>
-                          ) : null}
-                          <button
-                            type="button"
-                            onClick={() => setHomeNoticeTab(tab)}
-                            aria-pressed={active}
-                            className="group relative inline-flex h-9 items-center cursor-pointer px-1 text-[13px] leading-none tracking-[0.02em]"
-                            style={{
-                              fontWeight: active ? 700 : 500,
-                              fontFamily: "'Noto Serif KR', serif",
-                            }}
-                          >
-                            <span
-                              className={
-                                active
-                                  ? "text-[#1A2623]"
-                                  : "text-[#9A9E9D] group-hover:text-[#1F4B43]"
-                              }
-                            >
-                              {tab}
-                            </span>
-                            {active ? (
-                              <span className="absolute inset-x-0 bottom-[2px] h-[2px] rounded-full bg-gradient-to-r from-[#1F4B43] via-[#6E958B] to-[#1F4B43]" />
-                            ) : (
-                              <span className="absolute left-1/2 right-1/2 bottom-[2px] h-[1.5px] rounded-full bg-[#1F4B43]/40 transition-all duration-300 group-hover:left-1 group-hover:right-1" />
-                            )}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <span className="text-[#CEC6BB] text-[13px]">|</span>
-                  <Link to={homeNoticeTab === "영상" ? "/notices?kind=video" : "/notices"} className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
-                    전체보기 <ChevronRightIcon size={14} className="group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </div>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={homeNoticeTab}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: "easeOut" }}
-                  className="space-y-6"
-                >
-                  <PublicPostFeedback query={homeNotices} />
-                  {homeNotices.items.map((post) => <HomePostCard key={post.id} post={post} senior={isSenior} path="/community/notices" />)}
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-
-            {/* ── 우측: 언론보도 ── */}
-            <motion.div variants={fadeUp} role="region" aria-labelledby="home-press-title">
-              <div className="flex items-center justify-between mb-6">
-                <h2 id="home-press-title" className="text-[#1F2623] text-xl md:text-2xl" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>언론보도</h2>
-                <div className="flex items-center gap-5">
-                  <div className="flex items-center gap-3">
-                    {(["일반", "영상"] as const).map((tab, idx) => {
-                      const active = homePressTab === tab;
-                      return (
-                        <div key={tab} className="flex items-center gap-3">
-                          {idx > 0 ? (
-                            <span className="text-[#CEC6BB] text-[13px]">|</span>
-                          ) : null}
-                          <button
-                            type="button"
-                            onClick={() => setHomePressTab(tab)}
-                            aria-pressed={active}
-                            className="group relative inline-flex h-9 items-center cursor-pointer px-1 text-[13px] leading-none tracking-[0.02em]"
-                            style={{
-                              fontWeight: active ? 700 : 500,
-                              fontFamily: "'Noto Serif KR', serif",
-                            }}
-                          >
-                            <span
-                              className={
-                                active
-                                  ? "text-[#1A2623]"
-                                  : "text-[#9A9E9D] group-hover:text-[#1F4B43]"
-                              }
-                            >
-                              {tab}
-                            </span>
-                            {active ? (
-                              <span className="absolute inset-x-0 bottom-[2px] h-[2px] rounded-full bg-gradient-to-r from-[#1F4B43] via-[#6E958B] to-[#1F4B43]" />
-                            ) : null}
-                            {!active ? (
-                              <span className="absolute left-1/2 right-1/2 bottom-[2px] h-[1.5px] rounded-full bg-[#1F4B43]/40 transition-all duration-300 group-hover:left-1 group-hover:right-1" />
-                            ) : null}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <span className="text-[#CEC6BB] text-[13px]">|</span>
-                  <Link to={homePressTab === "영상" ? "/community/press?kind=video" : "/community/press"} className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline" style={{ fontWeight: 600 }}>
-                    전체보기 <ChevronRightIcon size={14} className="group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </div>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={homePressTab}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.28, ease: "easeOut" }}
-                  className="space-y-6"
-                >
-                  <PublicPostFeedback query={homePress} />
-                  {homePress.items.map((post) => <HomePostCard key={post.id} post={post} senior={isSenior} path="/community/press" />)}
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
-          </AnimSection>
-
-          <AnimSection>
-            <motion.div
-              variants={fadeUp}
-              className="mt-14 md:mt-16"
-            >
-              <div className="mb-8 flex items-center justify-between">
-                <div>
-                  <h2
-                    className="text-[#1F2623] text-xl md:text-2xl"
-                    style={{
-                      fontFamily: "'Noto Serif KR', serif",
-                      fontWeight: 700,
-                    }}
-                  >
-                    조합, 오늘의 하루
-                  </h2>
-                  <p className="text-sm text-[#7A8584] mt-1">
-                    우리 조합의 따뜻한 일상을 기록합니다
-                  </p>
-                </div>
-                <Link
-                  to="/community"
-                  className="group inline-flex items-center gap-1 text-sm text-[#1F4B43] hover:underline"
-                  style={{ fontWeight: 600 }}
-                >
-                  전체보기{" "}
-                  <ChevronRightIcon
-                    size={14}
-                    className="group-hover:translate-x-0.5 transition-transform"
-                  />
-                </Link>
-              </div>
-              <PublicPostFeedback query={dailyStories} />
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {dailyStories.items.map((story) => (
-                  <motion.div
-                    key={story.id}
-                    variants={fadeUp}
-                    className="group cursor-pointer overflow-hidden rounded-xl border border-[#E5ECEA] bg-[#FCFDFC] p-3 transition-all hover:border-[#D4E1DC] hover:bg-white"
-                  >
-                    <Link to={`/community/health/${story.id}`} className="block">
-                    <div className="relative overflow-hidden rounded-lg aspect-[4/3] bg-[#F7F2E8]">
-                      {postImage(story) && <ImageWithFallback
-                        src={postImage(story)}
-                        alt={story.title}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      />}
-                    </div>
-                    <div className="px-1 pb-1 pt-3">
-                      <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] text-[#95A1A0]">
-                        <span>{postDate(story)}{story.category && ` · ${story.category}`}</span>
-                        <PostViews count={story.viewCount} />
-                      </p>
-                      <h3
-                        className="mb-1.5 text-[15px] leading-snug text-[#1F2623] transition-colors group-hover:text-[#1F4B43]"
-                        style={{ fontWeight: 700 }}
-                      >
-                        {story.title}
-                      </h3>
-                      <p className="line-clamp-2 text-[13px] leading-relaxed text-[#7F8B89]">
-                        {isSenior ? story.summarySenior || story.summaryNormal : story.summaryNormal}
-                      </p>
-                      <div className="mt-2.5 flex items-center gap-1 text-[11px] text-[#7A8584]">
-                        <span style={{ fontWeight: 500 }}>보기</span>
-                        <ArrowRight
-                          size={11}
-                          className="transition-transform group-hover:translate-x-0.5"
-                        />
-                      </div>
-                    </div>
-                  </Link>
-                  </motion.div>
-                ))}
-              </div>
-            </motion.div>
-          </AnimSection>
-        </div>
-      </section>
-
-      {/* ═══ VIDEO SHOWCASE ═══ */}
-      <section className="bg-[#F9F8F5] py-14 md:py-18">
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
-          <AnimSection>
-            <motion.div variants={fadeUp} className="mb-8 md:mb-10">
-              <div className="inline-flex items-center gap-3 rounded-2xl border border-[#F1D9C7] bg-[#FFF7F0] px-4 py-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F8E0CE] text-[#C8764A]">
-                  <Heart size={18} strokeWidth={2.2} />
-                </span>
-                <h2
-                  className="text-xl md:text-2xl text-[#B26642]"
-                  style={{
-                    fontFamily: "'Noto Serif KR', serif",
-                    fontWeight: 700,
-                  }}
-                >
-                  의료복지사회적협동조합이란?
-                </h2>
-              </div>
-            </motion.div>
-          </AnimSection>
-
-          <AnimSection>
-            <motion.article
-              variants={fadeUp}
-              className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]"
-            >
-              <div className="overflow-hidden rounded-2xl border border-[#E7E1D6] bg-white shadow-[0_16px_34px_-28px_rgba(20,34,38,0.35)]">
-                <div className="aspect-video bg-black">
-                  {selectedVideo.type === "mp4" ? (
-                    <video
-                      controls
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      preload="auto"
-                      className="h-full w-full"
-                      onLoadedData={(e) => {
-                        e.currentTarget.play().catch(() => {});
-                      }}
-                    >
-                      <source
-                        src={selectedVideo.src}
-                        type="video/mp4"
-                      />
-                    </video>
-                  ) : (
-                    <iframe
-                      src={`https://www.youtube.com/embed/${selectedVideo.youtubeId}?rel=0&modestbranding=1`}
-                      title={selectedVideo.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      className="h-full w-full"
-                    />
-                  )}
-                </div>
-              </div>
-
-              <aside className="overflow-hidden rounded-2xl border border-[#E7E1D6] bg-white shadow-[0_16px_34px_-28px_rgba(20,34,38,0.2)]">
-                <div className="border-b border-[#EFE8DD] bg-[#FFFAF5] p-2">
-                  <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#F6ECE2] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setVideoTab("mp4")}
-                      className={`cursor-pointer rounded-md px-3 py-2 text-sm transition-colors ${
-                        videoTab === "mp4"
-                          ? "bg-white text-[#A45E3E] shadow-sm"
-                          : "text-[#977A65] hover:text-[#835E49]"
-                      }`}
-                      style={{ fontWeight: 700 }}
-                    >
-                      MP4
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVideoTab("youtube")}
-                      className={`cursor-pointer rounded-md px-3 py-2 text-sm transition-colors ${
-                        videoTab === "youtube"
-                          ? "bg-white text-[#A45E3E] shadow-sm"
-                          : "text-[#977A65] hover:text-[#835E49]"
-                      }`}
-                      style={{ fontWeight: 700 }}
-                    >
-                      YouTube
-                    </button>
-                  </div>
-                </div>
-                <div className="max-h-[760px] overflow-y-auto p-2">
-                  {filteredVideoList.map((item) => {
-                    const isActive = item.id === selectedVideo.id;
-                    const displayTitle =
-                      item.type === "youtube"
-                        ? youtubeTitles[item.id] || "YouTube 제목 불러오는 중..."
-                        : item.title;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelectedVideoId(item.id)}
-                        className={`mb-2 w-full cursor-pointer rounded-xl border p-2 text-left transition-colors last:mb-0 ${
-                          isActive
-                            ? "border-[#E5C3AB] bg-[#FFF4EB]"
-                            : "border-transparent hover:border-[#F0E0D1] hover:bg-[#FFFAF5]"
-                        }`}
-                      >
-                        <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-3">
-                          <div className="overflow-hidden rounded-lg bg-[#EFE9E0]">
-                            <div className="aspect-video">
-                              <ImageWithFallback
-                                src={item.thumbnail}
-                                alt={item.title}
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-                          </div>
-                          <div className="min-w-0">
-                            <p
-                              className={`text-[11px] ${
-                                isActive
-                                  ? "text-[#B56E4E]"
-                                  : "text-[#A39486]"
-                              }`}
-                              style={{ fontWeight: 700 }}
-                            >
-                              {item.type === "youtube"
-                                ? "YOUTUBE"
-                                : "MP4"}
-                            </p>
-                            <p
-                              className={`mt-1 line-clamp-2 text-sm ${
-                                isActive
-                                  ? "text-[#7C4A31]"
-                                  : "text-[#5A5A5A]"
-                              }`}
-                              style={{ fontWeight: 700 }}
-                            >
-                              {displayTitle}
-                            </p>
-                            <p className="mt-1 text-xs text-[#9B8F84]">
-                              {item.source}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                </aside>
-              </motion.article>
-          </AnimSection>
-        </div>
-      </section>
-
-      {/* ═══ CARE PROCESS ═══ */}
-      <section className="py-16 md:py-24 bg-white">
-        <div className="max-w-[1000px] mx-auto px-5 sm:px-6">
-          <AnimSection>
-            <motion.div
-              variants={fadeUp}
-              className="text-center mb-12"
-            >
-              <span
-                className="inline-block px-3 py-1 rounded-md bg-[#6E958B]/10 text-[#6E958B] text-xs mb-4"
-                style={{
-                  fontWeight: 700,
-                  letterSpacing: "0.05em",
-                }}
-              >
-                HOW IT WORKS
-              </span>
-              <h2
-                className={`text-[#1F2623] ${isSenior ? "text-[28px] md:text-[34px]" : "text-[24px] md:text-[32px]"}`}
-                style={{
-                  fontFamily: "'Noto Serif KR', serif",
-                  fontWeight: 700,
-                }}
-              >
-                이용 방법
-              </h2>
-              <p className="text-[#7A8584] mt-2">
-                어렵지 않습니다. 전화 한 통이면 시작됩니다.
-              </p>
-            </motion.div>
-          </AnimSection>
-          <AnimSection className="relative">
-            {/* Connection line */}
-            <div className="hidden md:block absolute top-[52px] left-[16%] right-[16%] h-[2px] bg-gradient-to-r from-[#1F4B43] via-[#6E958B] to-[#C87C5A]" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {[
-                {
-                  step: "01",
-                  title: "상담 요청",
-                  desc: "전화 또는 온라인으로 현재 상황을 알려주세요.",
-                  color: "#1F4B43",
-                  icon: PhoneCall,
-                },
-                {
-                  step: "02",
-                  title: "서비스 연결",
-                  desc: "필요한 진료·방문·돌봄 등 맞춤 안내를 합니다.",
-                  color: "#6E958B",
-                  icon: Activity,
-                },
-                {
-                  step: "03",
-                  title: "꾸준한 관리",
-                  desc: "일회성이 아닌 생활 속 건강관리를 이어갑니다.",
-                  color: "#C87C5A",
-                  icon: Shield,
-                },
-              ].map((s) => (
-                <motion.div
-                  key={s.step}
-                  variants={fadeUp}
-                  className="text-center"
-                >
-                  <div className="relative mx-auto mb-6">
-                    <div
-                      className="w-[104px] h-[104px] rounded-full mx-auto flex flex-col items-center justify-center relative z-10"
-                      style={{ background: `${s.color}0D` }}
-                    >
-                      <span
-                        className="w-8 h-8 rounded-full bg-white border-2 flex items-center justify-center text-xs shadow absolute -top-4 left-1/2 -translate-x-1/2 z-20"
-                        style={{
-                          borderColor: s.color,
-                          color: s.color,
-                          fontWeight: 800,
-                        }}
-                      >
-                        {s.step}
-                      </span>
-                      <div
-                        className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg"
-                        style={{ background: s.color }}
-                      >
-                        <s.icon
-                          size={28}
-                          className="text-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <h3
-                    className="text-[#1F2623] mb-2 text-[20px]"
-                    style={{ fontWeight: 700 }}
-                  >
-                    {s.title}
-                  </h3>
-                  <p className="leading-relaxed max-w-[240px] mx-auto mx-[30px] my-[0px] text-[13px] text-[#516c6c] font-bold">
-                    {s.desc}
-                  </p>
-                </motion.div>
-              ))}
+      <section className={`border-y border-[#EDF0F2] lg:min-h-[540px] ${HOME_SECTION_BACKGROUND}`}>
+        <div className={`${HOME_SECTION_CONTAINER} grid gap-10 py-14 md:pt-[120px] md:pb-[76px] lg:grid-cols-2 lg:gap-12 lg:pb-28`}>
+          <section aria-labelledby="home-notices-title" className="min-w-0">
+            <div className="mb-5 flex min-h-11 items-center justify-between gap-3">
+              <h2 id="home-notices-title" className="text-2xl font-bold tracking-tight text-[#173D34] md:text-[32px]">공지사항</h2>
+              <Link to="/notices" aria-label="공지사항 전체보기" className="shrink-0 text-sm font-medium text-[#315B4F] underline-offset-4 hover:underline">전체보기</Link>
             </div>
-            <div className="text-center mt-10">
-              <button
-                onClick={() => alert(`대표전화: ${V.대표전화}`)}
-                className="px-8 py-3.5 rounded-full bg-[#1F4B43] text-white hover:bg-[#2A6359] transition-colors text-sm cursor-pointer inline-flex items-center gap-2"
-                style={{ fontWeight: 600 }}
-              >
-                <Phone size={16} /> 지금 상담하기
-              </button>
-            </div>
-          </AnimSection>
+            <PublicPostFeedback query={homeNotices} />
+            {homeNotices.items.length > 0 && (
+              <ul className="divide-y divide-[#DCE5DC] border-y border-[#AFC0B4]">
+                {homeNotices.items.map((post) => {
+                  const date = postDate(post);
+                  return (
+                    <li key={post.id}>
+                      <Link to={`/community/notices/${post.id}`} className="flex min-h-14 items-center gap-2.5 px-2 py-3 text-[#1F2623] transition-colors hover:bg-white/70 hover:text-[#1F4B43] sm:gap-3">
+                        {post.isPinned && <span className="shrink-0 rounded-full bg-[#F5E7D4] px-2 py-1 text-xs font-semibold text-[#644220]">공지</span>}
+                        <span className="min-w-0 flex-1 truncate font-semibold">{post.title}</span>
+                        <time dateTime={date} className="shrink-0 text-xs tabular-nums text-[#5D6863]">{date}</time>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          <HomePressCarousel reduceMotion={reduceMotion} />
         </div>
       </section>
 
-      {/* ═══ CTA BAND ═══ */}
-      <section className="relative py-20 md:py-28 overflow-hidden">
-        <div className="absolute inset-0">
-          <ImageWithFallback
-            src={IMG.forest}
-            alt="강원 숲"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-[#1F4B43]/85" />
-        </div>
-        <div className="relative max-w-[900px] mx-auto px-5 sm:px-6 text-center">
-          <AnimSection>
-            <motion.div variants={fadeUp}>
-              <h2
-                className="text-white text-[24px] md:text-[34px] mb-4"
-                style={{
-                  fontFamily: "'Noto Serif KR', serif",
-                  fontWeight: 700,
-                  lineHeight: 1.35,
-                }}
-              >
-                함께 만드는 건강한 마을,
-                <br />
-                지금 참여해 주세요
-              </h2>
-              <p className="text-white/60 mb-8 max-w-lg mx-auto">
-                자원봉사, 후원, 조합원 가입으로 이웃의 건강을
-                함께 돌볼 수 있습니다.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3">
+      <section aria-labelledby="home-guide-title" className="border-b border-[#E1E9DE] bg-[#F1F5EF] bg-[linear-gradient(150deg,#F8F9F4_8%,#EAF1E9_100%)]">
+        <div className={`${HOME_SECTION_CONTAINER} py-14 md:py-20`}>
+          <h2 id="home-guide-title" className="mx-auto mb-8 max-w-[19ch] break-keep text-center text-[31px] font-bold leading-[1.18] tracking-[-0.045em] text-[#183C32] md:mb-11 md:text-[44px]">
+            의료와 돌봄, 우리 마을에서 시작합니다
+          </h2>
+          <ul aria-label="조합 안내 카드" className={`${HOME_CARD_TRACK} md:grid-cols-1 lg:grid-cols-3 xl:gap-6`}>
+            {HOME_GUIDE_LINKS.map(({ to, title, image }, index) => (
+              <motion.li key={to} className={HOME_CARD_SLIDE} {...revealCard(index)}>
                 <Link
-                  to="/join"
-                  className="px-7 py-3.5 rounded-full bg-white text-[#1F4B43] hover:bg-[#F7F2E8] transition-colors text-sm"
-                  style={{ fontWeight: 700 }}
+                  to={to}
+                  aria-label={title}
+                  className="group relative isolate flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[24px] border border-[#DCE6DD] shadow-[0_14px_24px_-21px_#315448] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#315B4F] lg:aspect-[4/5]"
                 >
-                  조합원 가입
+                  <div className="home-card-reflection absolute inset-0 overflow-hidden bg-[#E9EDE2]">
+                    <img src={image} alt="" width={840} height={1050} loading="lazy" className="h-full w-full object-cover" />
+                  </div>
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,#101C17E0_0%,#101C1799_20%,#101C1738_42%,transparent_68%)]" />
+                  <div className="relative flex items-center justify-between gap-2.5 bg-transparent p-4 text-white lg:gap-3 lg:p-5">
+                    <h3 className="min-w-0 break-keep text-lg font-bold tracking-tight lg:text-2xl">{title}</h3>
+                    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center lg:size-10">
+                      <ArrowRight size={25} className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-focus-visible:translate-x-1" />
+                    </span>
+                  </div>
                 </Link>
-                <Link
-                  to="/volunteer"
-                  className="px-7 py-3.5 rounded-full bg-white/10 text-white border border-white/20 hover:bg-white/20 transition-colors text-sm"
-                  style={{ fontWeight: 500 }}
-                >
-                  자원봉사 안내
-                </Link>
-                <Link
-                  to="/donate"
-                  className="px-7 py-3.5 rounded-full bg-[#C87C5A] text-white hover:bg-[#B56E4E] transition-colors text-sm"
-                  style={{ fontWeight: 600 }}
-                >
-                  후원하기
-                </Link>
-              </div>
-            </motion.div>
-          </AnimSection>
-        </div>
-      </section>
-
-      {/* ═══ FAQ ═══ */}
-      <section className="py-16 md:py-24 bg-white">
-        <div className="max-w-[800px] mx-auto px-5 sm:px-6">
-          <AnimSection>
-            <motion.div
-              variants={fadeUp}
-              className="text-center mb-10"
-            >
-              <span
-                className="inline-block px-3 py-1 rounded-md bg-[#1F4B43]/8 text-[#1F4B43] text-xs mb-4"
-                style={{
-                  fontWeight: 700,
-                  letterSpacing: "0.05em",
-                }}
-              >
-                FAQ
-              </span>
-              <h2
-                className="text-[#1F2623] text-xl md:text-2xl"
-                style={{
-                  fontFamily: "'Noto Serif KR', serif",
-                  fontWeight: 700,
-                }}
-              >
-                자주 묻는 질문
-              </h2>
-            </motion.div>
-          </AnimSection>
-          <AnimSection className="space-y-3">
-            {FAQ_DATA.map((faq, i) => (
-              <motion.div
-                key={i}
-                variants={fadeUp}
-                className={`rounded-xl border overflow-hidden transition-colors ${openFaq === i ? "border-[#1F4B43]/30 bg-[#F9FBF9]" : "border-[#E5E5E5]"}`}
-              >
-                <button
-                  onClick={() =>
-                    setOpenFaq(openFaq === i ? null : i)
-                  }
-                  className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left cursor-pointer"
-                >
-                  <span
-                    className="text-sm text-[#1F2623]"
-                    style={{ fontWeight: 600 }}
-                  >
-                    {faq.q}
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    className={`text-[#999] shrink-0 transition-transform ${openFaq === i ? "rotate-180" : ""}`}
-                  />
-                </button>
-                <AnimatePresence>
-                  {openFaq === i && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <div className="px-5 pb-4">
-                        <p className="text-sm text-[#666] leading-relaxed">
-                          {faq.a}
-                        </p>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
+              </motion.li>
             ))}
-          </AnimSection>
+          </ul>
         </div>
       </section>
+
+      <section aria-label="조합 소식과 활동" className={HOME_SECTION_BACKGROUND}>
+        <div className={`${HOME_SECTION_CONTAINER} grid gap-10 py-14 md:py-20 lg:grid-cols-2 lg:gap-12`}>
+          <HomeStoryCarousel board="coop-stories" isSenior={isSenior} reduceMotion={reduceMotion} />
+          <HomeStoryCarousel board="events" isSenior={isSenior} reduceMotion={reduceMotion} />
+        </div>
+      </section>
+
+      <div className={`border-y border-[#EDF0F2] ${HOME_SECTION_BACKGROUND}`}>
+        <div className={`${HOME_SECTION_CONTAINER} py-12 md:py-16`}>
+          <OfficeDirections />
+        </div>
+      </div>
 
       {/* ═══ PARTNER LOGOS ═══ */}
       <section className="py-10 md:py-14 bg-[#F9F8F5] border-t border-[#E5E5E5]">
-        <div className="max-w-[1000px] mx-auto px-5 sm:px-6 text-center">
+        <div className={`${HOME_SECTION_CONTAINER} text-center`}>
           <p
             className="text-xs text-[#999] mb-6 tracking-wide"
             style={{ fontWeight: 500 }}

@@ -1,0 +1,22 @@
+.home-card-reflection::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(115deg, transparent 34%, rgb(255 250 226 / 6%) 41%, rgb(255 255 255 / 16%) 47%, rgb(255 247 217 / 7%) 52%, transparent 60%);
+  background-size: 130% 100%;
+  background-position: 65% 0;
+  opacity: 0;
+  transition: background-position 420ms ease-out, opacity 260ms ease-out;
+}
+
+.group:is(:hover, :focus-visible) .home-card-reflection::after {
+  background-position: 48% 0;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card-reflection::after {
+    transition: none;
+  }
+}

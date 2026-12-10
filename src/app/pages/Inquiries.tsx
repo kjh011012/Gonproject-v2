@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2, Send, Phone, Mail, MapPin, Clock, PhoneCall, ChevronRight, MessageCircle } from "lucide-react";
 import { useSeniorMode } from "../components/SeniorModeContext";
+import { OfficeDirections } from "../components/OfficeDirections";
 import { V, C } from "../components/shared";
 
 export function InquiriesPage() {
@@ -176,21 +177,9 @@ export function InquiriesPage() {
         </div>
       </section>
 
-      {/* Map placeholder */}
-      <section className="py-12 md:py-16 bg-white">
-        <div className="max-w-[1100px] mx-auto px-5 sm:px-6">
-          <h2 className="text-[#1F2623] text-lg mb-6" style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: 700 }}>
-            찾아오시는 길
-          </h2>
-          <div className="rounded-2xl overflow-hidden border border-[#E5E5E5] bg-[#F9F8F5] h-64 md:h-80 flex items-center justify-center">
-            <div className="text-center">
-              <MapPin size={32} className="text-[#BBB] mx-auto mb-3" />
-              <p className="text-sm text-[#999]">지도 영역 (주소 확정 후 반영 예정)</p>
-              <p className="text-sm text-[#555] mt-2" style={{ fontWeight: 500 }}>{V.주소}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className="mx-auto max-w-[1100px] px-5 py-12 sm:px-6 md:py-16">
+        <OfficeDirections />
+      </div>
     </div>
   );
 }
