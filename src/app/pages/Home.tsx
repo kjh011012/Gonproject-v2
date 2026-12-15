@@ -412,8 +412,8 @@ export function HomePage() {
 
       <section aria-label="조합 소식과 활동" className={HOME_SECTION_BACKGROUND}>
         <div className={`${HOME_SECTION_CONTAINER} grid gap-10 py-14 md:py-20 lg:grid-cols-2 lg:gap-12`}>
-          <HomeStoryCarousel board="coop-stories" isSenior={isSenior} reduceMotion={reduceMotion} />
-          <HomeStoryCarousel board="events" isSenior={isSenior} reduceMotion={reduceMotion} />
+          <HomeStoryCarousel board="coop-stories" reduceMotion={reduceMotion} />
+          <HomeStoryCarousel board="events" reduceMotion={reduceMotion} />
         </div>
       </section>
 

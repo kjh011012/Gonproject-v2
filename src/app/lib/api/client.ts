@@ -43,8 +43,8 @@ export async function requestJson<T>(path: string, init: RequestInit = {}, base 
     throw new ApiError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.", 0);
   }
 
-  if (base === PHASE1_API_BASE_URL && (response.status === 401 || response.status === 403)
-      && /^\/admin\/(notices|events|media-docs|coop-stories|uploads|page-visibility)(?:[/?]|$)/.test(path)) {
+  if (base === PHASE1_API_BASE_URL && response.status === 401
+      && /^\/admin\/(notices|events|media-docs|coop-stories|uploads|page-visibility|membership)(?:[/?]|$)/.test(path)) {
     window.dispatchEvent(new Event(ADMIN_SESSION_ENDED));
   }
 

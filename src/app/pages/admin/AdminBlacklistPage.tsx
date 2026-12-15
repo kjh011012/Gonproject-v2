@@ -1,471 +1,116 @@
-import { useMemo, useState } from "react";
-import { Ban, Loader2, Search, UserMinus, UserX } from "lucide-react";
-import { Badge, StatusBadge } from "../../components/admin/AdminBadge";
-import { AdminDetailPanel, DetailField } from "../../components/admin/AdminDetailPanel";
-import { AdminModal } from "../../components/admin/AdminModal";
-import {
-  useAdminMembersQuery,
-  useUpdateMemberStatusMutation,
-} from "../../hooks/admin/useAdminQueries";
+import { useAdminAction } from "../../components/layouts/AdminLayout";
+import { useEffect, useState, type FormEvent } from "react";
+import { AdminCheckboxFilter, AdminListToolbar } from "../../components/admin/AdminListToolbar";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../components/ui/sheet";
+import { dateLabel, membershipOperations, type BlacklistEntry } from "../../lib/api/membership";
+import { Pager } from "./AdminMembership";
 
-type MemberItem = {
-  id: number;
-  memberNo: string;
-  name: string;
-  phone: string;
-  region: string | null;
-  status: string;
-  shareBalance: number;
-  joinedAt: string | null;
-  createdAt: string;
-};
-
-type TabKey = "blacklist" | "withdrawal";
-type TargetStatus = "blacklisted" | "withdrawal_pending" | "withdrawn";
-
-const STATUS_LABELS: Record<string, string> = {
-  active: "가입완료",
-  dormant: "휴면",
-  withdrawal_pending: "탈퇴대기",
-  withdrawn: "탈퇴",
-  blacklisted: "블랙리스트",
-};
-
-function statusLabel(status: string) {
-  return STATUS_LABELS[status] ?? status;
-}
-
-function formatDate(value: string | null | undefined) {
-  if (!value) return "-";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "-";
-  return parsed.toLocaleDateString("ko-KR");
-}
-
-const TARGET_OPTIONS: Array<{ value: TargetStatus; label: string }> = [
-  { value: "blacklisted", label: "블랙리스트 지정" },
-  { value: "withdrawal_pending", label: "탈퇴대기 지정" },
-  { value: "withdrawn", label: "탈퇴 완료 처리" },
-];
+const button = "min-h-10 rounded-lg bg-[#204d40] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const input = "min-h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm";
 
 export function AdminBlacklistPage() {
-  const [tab, setTab] = useState<TabKey>("blacklist");
+  const canUpdate = useAdminAction("/admin/blacklist", "update");
+  const [rows, setRows] = useState<BlacklistEntry[]>([]);
+  const [states, setStates] = useState(["true"]);
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-
-  const [registerOpen, setRegisterOpen] = useState(false);
-  const [candidateSearch, setCandidateSearch] = useState("");
-  const [candidateId, setCandidateId] = useState<number | null>(null);
-  const [targetStatus, setTargetStatus] = useState<TargetStatus>("blacklisted");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [failure, setFailure] = useState("");
+  const [notice, setNotice] = useState("");
+  const [operation, setOperation] = useState<"add" | "release" | null>(null);
+  const [number, setNumber] = useState("");
   const [reason, setReason] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLoading(true);
+    setError("");
+    const query = new URLSearchParams({ q: search, page: String(page) });
+    for (const state of states.length ? states : ["true", "false"]) query.append("active", state);
+    membershipOperations.blacklist(query).then(({ data, meta }) => {
+      if (!live) return;
+      setRows(data);
+      setPages(meta?.totalPages ?? 1);
+      if (meta && page > meta.totalPages) setPage(meta.totalPages);
+    }).catch((issue: Error) => {
+      if (live) { setRows([]); setError(issue.message); }
+    }).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [states, search, page, revision]);
 
-  const blacklistQuery = useAdminMembersQuery({
-    page: 1,
-    pageSize: 200,
-    search: search || undefined,
-    status: "blacklisted",
-  });
-
-  const withdrawnQuery = useAdminMembersQuery({
-    page: 1,
-    pageSize: 200,
-    search: search || undefined,
-    status: "withdrawn",
-  });
-
-  const withdrawalPendingQuery = useAdminMembersQuery({
-    page: 1,
-    pageSize: 200,
-    search: search || undefined,
-    status: "withdrawal_pending",
-  });
-
-  const candidateQuery = useAdminMembersQuery({
-    page: 1,
-    pageSize: 100,
-    search: candidateSearch || undefined,
-  });
-
-  const updateMemberStatus = useUpdateMemberStatusMutation();
-
-  const blacklistMembers = (blacklistQuery.data ?? []) as MemberItem[];
-  const withdrawnMembers = useMemo(() => {
-    const done = (withdrawnQuery.data ?? []) as MemberItem[];
-    const pending = (withdrawalPendingQuery.data ?? []) as MemberItem[];
-    const byId = new Map<number, MemberItem>();
-    [...pending, ...done].forEach((m) => byId.set(m.id, m));
-    return [...byId.values()];
-  }, [withdrawnQuery.data, withdrawalPendingQuery.data]);
-
-  const list = tab === "blacklist" ? blacklistMembers : withdrawnMembers;
-
-  const selectedMember = selectedId == null ? null : list.find((m) => m.id === selectedId) ?? null;
-
-  const candidates = useMemo(() => {
-    const rows = (candidateQuery.data ?? []) as MemberItem[];
-    return rows.filter((m) => !["blacklisted", "withdrawn"].includes(m.status));
-  }, [candidateQuery.data]);
-
-  const selectedCandidate = useMemo(
-    () => candidates.find((m) => m.id === candidateId) ?? null,
-    [candidates, candidateId],
-  );
-
-  const loadingList =
-    tab === "blacklist"
-      ? blacklistQuery.loading
-      : withdrawnQuery.loading || withdrawalPendingQuery.loading;
-
-  const listError =
-    tab === "blacklist"
-      ? blacklistQuery.error
-      : withdrawnQuery.error || withdrawalPendingQuery.error;
-
-  async function refetchAll() {
-    await Promise.all([
-      blacklistQuery.refetch(),
-      withdrawnQuery.refetch(),
-      withdrawalPendingQuery.refetch(),
-    ]);
-  }
-
-  async function submitStatusChange(memberId: number, status: TargetStatus, reasonText?: string) {
-    setSubmitting(true);
-    setActionMessage(null);
-    try {
-      await updateMemberStatus(memberId, status, reasonText || undefined);
-      await refetchAll();
-      setActionMessage("상태가 업데이트되었습니다.");
-      if (selectedId === memberId) {
-        const stillVisible =
-          status === "blacklisted" ? tab === "blacklist" : tab === "withdrawal";
-        if (!stillVisible) setSelectedId(null);
-      }
-    } catch (e) {
-      setActionMessage(e instanceof Error ? e.message : "상태 변경에 실패했습니다.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleRegister() {
-    if (!candidateId) return;
-    await submitStatusChange(candidateId, targetStatus, reason);
-    setRegisterOpen(false);
-    setCandidateId(null);
+  function open(action: "add" | "release", memberNo = "") {
+    setOperation(action);
+    setNumber(memberNo);
     setReason("");
-    setCandidateSearch("");
+    setFailure("");
+    setNotice("");
   }
 
-  async function handleRelease(memberId: number) {
-    setSubmitting(true);
-    setActionMessage(null);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure("");
     try {
-      await updateMemberStatus(memberId, "active", "블랙리스트 해제");
-      await refetchAll();
-      setSelectedId(null);
-      setActionMessage("블랙리스트 해제가 완료되었습니다.");
-    } catch (e) {
-      setActionMessage(e instanceof Error ? e.message : "해제 처리에 실패했습니다.");
+      await membershipOperations.changeBlacklist(number.trim(), operation === "add", reason.trim());
+      setNotice(operation === "add" ? "블랙리스트에 등록했습니다." : "블랙리스트에서 해제했습니다.");
+      setOperation(null);
+      setRevision((value) => value + 1);
+    } catch (issue) {
+      setFailure((issue as Error).message);
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   }
 
-  return (
-    <div className="flex gap-6 h-full">
-      <div className={`flex-1 min-w-0 ${selectedMember ? "hidden xl:block" : ""}`}>
-        <div className="bg-white rounded-xl p-4 shadow-sm mb-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-1.5">
-              <button
-                onClick={() => {
-                  setTab("blacklist");
-                  setSelectedId(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
-                  tab === "blacklist"
-                    ? "bg-[#1F6B78] text-white"
-                    : "bg-gray-50 text-gray-500 hover:bg-gray-100"
-                }`}
-                style={{ fontWeight: tab === "blacklist" ? 600 : 400 }}
-              >
-                블랙리스트
-              </button>
-              <button
-                onClick={() => {
-                  setTab("withdrawal");
-                  setSelectedId(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
-                  tab === "withdrawal"
-                    ? "bg-[#1F6B78] text-white"
-                    : "bg-gray-50 text-gray-500 hover:bg-gray-100"
-                }`}
-                style={{ fontWeight: tab === "withdrawal" ? 600 : 400 }}
-              >
-                탈퇴/탈퇴대기
-              </button>
-            </div>
-
-            <button
-              onClick={() => {
-                setTargetStatus(tab === "blacklist" ? "blacklisted" : "withdrawn");
-                setRegisterOpen(true);
-                setActionMessage(null);
-              }}
-              className="px-3 py-1.5 rounded-lg bg-[#1F6B78] text-white text-xs cursor-pointer flex items-center gap-1.5"
-              style={{ fontWeight: 600 }}
-            >
-              <Ban size={13} /> 상태 지정
-            </button>
-          </div>
-
-          <div className="relative max-w-md">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="이름, 조합원번호, 연락처 검색..."
-              className="w-full pl-9 pr-4 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            <Badge variant="accent">{tab === "blacklist" ? "블랙리스트" : "탈퇴"}</Badge>
-            <span>총 {list.length}명</span>
-          </div>
-        </div>
-
-        {actionMessage && (
-          <div className="mb-4 rounded-lg border border-[#1F6B78]/20 bg-[#1F6B78]/5 px-3 py-2 text-sm text-[#1F6B78]">
-            {actionMessage}
-          </div>
-        )}
-
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-[#F8F9FA]">
-                <tr>
-                  <th className="text-left px-4 py-3 text-xs text-gray-400">조합원</th>
-                  <th className="text-left px-4 py-3 text-xs text-gray-400 hidden md:table-cell">연락처</th>
-                  <th className="text-left px-4 py-3 text-xs text-gray-400 hidden lg:table-cell">지역</th>
-                  <th className="text-left px-4 py-3 text-xs text-gray-400">상태</th>
-                  <th className="text-left px-4 py-3 text-xs text-gray-400 hidden lg:table-cell">출자금</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loadingList && (
-                  <tr>
-                    <td colSpan={5} className="text-center py-10 text-gray-400 text-sm">
-                      불러오는 중...
-                    </td>
-                  </tr>
-                )}
-                {!loadingList && listError && (
-                  <tr>
-                    <td colSpan={5} className="text-center py-10 text-red-500 text-sm">
-                      {listError}
-                    </td>
-                  </tr>
-                )}
-                {!loadingList && !listError && list.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="text-center py-10 text-gray-400 text-sm">
-                      표시할 데이터가 없습니다.
-                    </td>
-                  </tr>
-                )}
-                {!loadingList && !listError && list.map((m) => (
-                  <tr
-                    key={m.id}
-                    onClick={() => setSelectedId(m.id)}
-                    className={`border-t border-gray-50 cursor-pointer ${
-                      selectedId === m.id ? "bg-[#1F6B78]/5" : "hover:bg-[#F8F9FA]/50"
-                    }`}
-                  >
-                    <td className="px-4 py-3">
-                      <div>
-                        <p className="text-[#111827]" style={{ fontWeight: 600 }}>{m.name}</p>
-                        <p className="text-xs text-gray-400">{m.memberNo}</p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-500 hidden md:table-cell">{m.phone}</td>
-                    <td className="px-4 py-3 text-gray-500 hidden lg:table-cell">{m.region || "-"}</td>
-                    <td className="px-4 py-3"><StatusBadge status={statusLabel(m.status)} /></td>
-                    <td className="px-4 py-3 text-gray-500 hidden lg:table-cell">
-                      {Number(m.shareBalance || 0).toLocaleString()}원
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+  return <div className="space-y-5 text-[#20352c]">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-bold">블랙리스트</h1>
+        <p className="mt-2 text-sm text-gray-600">조합원 연번으로 명단에 등록하고 등록·해제 사유를 기록합니다.</p>
       </div>
-
-      {selectedMember && (
-        <AdminDetailPanel title="상세 정보" onClose={() => setSelectedId(null)}>
-          <div className="space-y-3">
-            <DetailField label="이름">
-              <p className="text-sm text-[#374151]">{selectedMember.name}</p>
-            </DetailField>
-            <DetailField label="조합원번호">
-              <p className="text-sm text-[#374151]">{selectedMember.memberNo}</p>
-            </DetailField>
-            <DetailField label="연락처">
-              <p className="text-sm text-[#374151]">{selectedMember.phone}</p>
-            </DetailField>
-            <DetailField label="지역">
-              <p className="text-sm text-[#374151]">{selectedMember.region || "-"}</p>
-            </DetailField>
-            <DetailField label="가입일">
-              <p className="text-sm text-[#374151]">{formatDate(selectedMember.joinedAt || selectedMember.createdAt)}</p>
-            </DetailField>
-            <DetailField label="현재 상태">
-              <StatusBadge status={statusLabel(selectedMember.status)} size="md" />
-            </DetailField>
-          </div>
-
-          <div className="space-y-2 pt-2">
-            {selectedMember.status === "blacklisted" && (
-              <button
-                onClick={() => void handleRelease(selectedMember.id)}
-                disabled={submitting}
-                className="w-full px-4 py-2.5 rounded-lg border border-[#1F6B78] text-[#1F6B78] text-sm cursor-pointer hover:bg-[#1F6B78]/5 disabled:opacity-60"
-                style={{ fontWeight: 600 }}
-              >
-                {submitting ? "처리 중..." : "블랙리스트 해제"}
-              </button>
-            )}
-
-            {selectedMember.status === "withdrawal_pending" && (
-              <button
-                onClick={() => void submitStatusChange(selectedMember.id, "withdrawn", "탈퇴 처리 완료")}
-                disabled={submitting}
-                className="w-full px-4 py-2.5 rounded-lg bg-[#111827] text-white text-sm cursor-pointer disabled:opacity-60"
-                style={{ fontWeight: 600 }}
-              >
-                {submitting ? "처리 중..." : "탈퇴 완료 처리"}
-              </button>
-            )}
-
-            {selectedMember.status === "withdrawn" && (
-              <div className="rounded-lg bg-[#F8F9FA] px-3 py-2 text-xs text-gray-500 flex items-center gap-1.5">
-                <UserX size={13} /> 탈퇴 완료된 조합원입니다.
-              </div>
-            )}
-          </div>
-        </AdminDetailPanel>
-      )}
-
-      <AdminModal
-        open={registerOpen}
-        onClose={() => setRegisterOpen(false)}
-        title="상태 지정"
-        size="md"
-        footer={
-          <>
-            <button
-              onClick={() => setRegisterOpen(false)}
-              className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 cursor-pointer"
-            >
-              취소
-            </button>
-            <button
-              onClick={() => void handleRegister()}
-              disabled={!candidateId || submitting}
-              className="px-4 py-2 rounded-lg bg-[#1F6B78] text-white text-sm cursor-pointer disabled:opacity-60"
-              style={{ fontWeight: 600 }}
-            >
-              {submitting ? (
-                <span className="flex items-center gap-1.5"><Loader2 size={14} className="animate-spin" /> 적용 중...</span>
-              ) : (
-                "적용"
-              )}
-            </button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>변경 상태</label>
-            <select
-              value={targetStatus}
-              onChange={(e) => setTargetStatus(e.target.value as TargetStatus)}
-              className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
-            >
-              {TARGET_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>대상 조합원 검색</label>
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                value={candidateSearch}
-                onChange={(e) => setCandidateSearch(e.target.value)}
-                placeholder="이름, 조합원번호 검색..."
-                className="w-full pl-8 pr-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="max-h-52 overflow-y-auto space-y-1.5">
-            {candidateQuery.loading && (
-              <p className="text-xs text-gray-400">검색 중...</p>
-            )}
-            {!candidateQuery.loading && candidates.length === 0 && (
-              <p className="text-xs text-gray-400">선택 가능한 조합원이 없습니다.</p>
-            )}
-            {!candidateQuery.loading && candidates.map((m) => (
-              <label
-                key={m.id}
-                className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F8F9FA] hover:bg-[#1F6B78]/5 cursor-pointer"
-              >
-                <input
-                  type="radio"
-                  name="candidate"
-                  checked={candidateId === m.id}
-                  onChange={() => setCandidateId(m.id)}
-                  className="accent-[#1F6B78]"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-[#111827] truncate" style={{ fontWeight: 500 }}>
-                    {m.name}
-                  </p>
-                  <p className="text-xs text-gray-400 truncate">{m.memberNo} · {m.phone}</p>
-                </div>
-                <Badge variant="primaryLight">{statusLabel(m.status)}</Badge>
-              </label>
-            ))}
-          </div>
-
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5" style={{ fontWeight: 600 }}>사유 (선택)</label>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              placeholder="예: 민원 반복으로 블랙리스트 지정"
-              className="w-full px-3 py-2 rounded-lg bg-[#F8F9FA] border border-gray-200 text-sm resize-none"
-            />
-          </div>
-
-          {selectedCandidate && (
-            <div className="rounded-lg bg-[#F8F9FA] px-3 py-2 text-xs text-gray-500 flex items-center gap-1.5">
-              <UserMinus size={13} />
-              선택됨: {selectedCandidate.name} ({selectedCandidate.memberNo})
-            </div>
-          )}
-        </div>
-      </AdminModal>
+      {canUpdate && <button className={button} onClick={() => open("add")} disabled={Boolean(error)}>명단 등록</button>}
+    </header>
+    <AdminListToolbar placeholder="이름 또는 조합원 번호" onSearch={(query) => { setSearch(query); setPage(1); }}>
+      <AdminCheckboxFilter label="블랙리스트 상태" options={[["true", "등록"], ["false", "해제"]]} selected={states}
+        onChange={(values) => { setStates(values); setPage(1); }} />
+    </AdminListToolbar>
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    <div className="overflow-auto rounded-xl border border-gray-200 bg-white">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b bg-gray-50"><tr>
+          {["조합원", "연번", "처리 사유", "처리 관리자", "처리일", "상태", "관리"].map((label) =>
+            <th key={label} scope="col" className="whitespace-nowrap p-3">{label}</th>)}
+        </tr></thead>
+        <tbody className="divide-y">{!loading && rows.map((row) => <tr key={row.member_no}>
+          <td className="p-3 font-semibold">{row.display_name}</td><td className="p-3 font-mono">{row.member_no}</td>
+          <td className="min-w-40 break-words p-3">{row.reason}</td><td className="p-3">{row.administrator}</td>
+          <td className="whitespace-nowrap p-3">{dateLabel(row.updated_at)}</td>
+          <td className="whitespace-nowrap p-3">{row.active ? "등록" : "해제"}</td>
+          <td className="p-3">{canUpdate && row.active && <button className={input} onClick={() => open("release", row.member_no)}>해제</button>}</td>
+        </tr>)}</tbody>
+      </table>
+      {loading && <p role="status" className="p-4 text-sm">명단을 불러오는 중…</p>}
+      {!loading && !error && !rows.length && <p className="p-4 text-sm">표시할 조합원이 없습니다.</p>}
     </div>
-  );
+    <Pager page={page} pages={pages} setPage={setPage} />
+    <Sheet open={Boolean(operation)} onOpenChange={(isOpen) => { if (!isOpen && !busy) setOperation(null); }}>
+      <SheetContent side="right" closeLabel="명단 관리 닫기" className="bg-white">
+        <SheetHeader><SheetTitle>{operation === "add" ? "명단 등록" : "명단 해제"}</SheetTitle>
+          <SheetDescription>처리한 관리자와 사유가 기록됩니다.</SheetDescription>
+        </SheetHeader>
+        <form onSubmit={save} className="space-y-4 px-4 pb-5">
+          <label className="grid gap-1 text-sm">조합원 연번<input className={input} value={number} required
+            maxLength={30} readOnly={operation === "release"} onChange={(event) => setNumber(event.target.value)} /></label>
+          <label className="grid gap-1 text-sm">처리 사유<textarea className={input} rows={4} value={reason} required
+            maxLength={300} onChange={(event) => setReason(event.target.value)} /></label>
+          {failure && <p role="alert" className="text-sm text-red-700">{failure}</p>}
+          <button className={button} disabled={busy || !number.trim() || !reason.trim()}>{operation === "add" ? "등록하기" : "해제하기"}</button>
+        </form>
+      </SheetContent>
+    </Sheet>
+  </div>;
 }

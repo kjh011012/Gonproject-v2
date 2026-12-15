@@ -8,6 +8,9 @@ import {
 } from "lucide-react";
 
 /* ─── 공통 치환 변수 (확정 시 여기만 수정) ─── */
+const configuredEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() ?? "";
+export const contactEmail = /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(configuredEmail) ? configuredEmail : "";
+
 export const V = {
   조합명: "(가칭)G온돌봄 의료복지사회적협동조합",
   조합명_짧게: "G온돌봄",
@@ -16,7 +19,7 @@ export const V = {
   카카오채널: "추후 개설예정",
   주소: OFFICE_ADDRESS,
   운영시간: "추후 게시예정",
-  이메일: "추후 게시예정",
+  이메일: contactEmail || "추후 게시예정",
   출자금_최저: "5만 원",
   출자금_예시선택: ["5만원", "10만원", "직접입력"],
   가입소요시간: "3분",

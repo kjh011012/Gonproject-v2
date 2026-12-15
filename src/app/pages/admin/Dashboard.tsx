@@ -1,282 +1,140 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
-import {
-  UserPlus, Wallet, CalendarDays, ClipboardList, MessageSquare, PartyPopper,
-  ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronRight, TrendingUp
-} from "lucide-react";
-import { StatusBadge } from "../../components/admin/AdminBadge";
-import { useDashboardSummaryQuery } from "../../hooks/admin/useAdminQueries";
+import { ArrowRight, Ban, CalendarDays, ChevronRight, Coins, Megaphone, ScrollText, UserMinus, UserPlus, Users, Wallet } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { dateLabel, membershipOperations, membershipStatuses, type MembershipSummary } from "../../lib/api/membership";
+import { useAdminAction } from "../../components/layouts/AdminLayout";
 
-/* ─── Mock Data ─── */
-const KPI_CARDS = [
-  { label: "가입 승인 대기", value: 3, icon: UserPlus, link: "/admin/applications", accent: "#1F6B78", bg: "#E4F0F2" },
-  { label: "입금 미매칭", value: 2, icon: Wallet, link: "/admin/transactions", accent: "#7A6C55", bg: "#F2EBDD" },
-  { label: "오늘 서비스 일정", value: 7, icon: CalendarDays, link: "/admin/calendar", accent: "#1F6B78", bg: "#E4F0F2" },
-  { label: "미배정 서비스", value: 4, icon: ClipboardList, link: "/admin/services", accent: "#7A6C55", bg: "#F2EBDD" },
-  { label: "답변대기 문의", value: 5, icon: MessageSquare, link: "/admin/inquiries", accent: "#2D7A5E", bg: "#E8F5EE" },
-  { label: "이번주 행사", value: 2, icon: PartyPopper, link: "/admin/events", accent: "#2D7A5E", bg: "#E8F5EE" },
+const applications = {
+  join: { title: "가입 신청", path: "/admin/applications", icon: UserPlus, tone: "bg-sky-50 text-sky-800" },
+  increase: { title: "증좌 요청", path: "/admin/increases", icon: Coins, tone: "bg-amber-50 text-amber-800" },
+  withdraw: { title: "탈퇴 신청", path: "/admin/withdrawals", icon: UserMinus, tone: "bg-violet-50 text-violet-800" },
+};
+const shortcuts = [
+  { title: "조합원 명부", path: "/admin/members", icon: Users },
+  { title: "출자금 처리 원장", path: "/admin/transactions", icon: ScrollText },
+  { title: "블랙리스트", path: "/admin/blacklist", icon: Ban },
+  { title: "서비스 캘린더", path: "/admin/calendar", icon: CalendarDays },
+  { title: "공지사항", path: "/admin/notices", icon: Megaphone },
 ];
-
-const QUEUE_URGENT = [
-  { id: "SVC-089", text: "김○○ 방문진료 - 미배정 (접수  23시간)", link: "/admin/services" },
-  { id: "INQ-003", text: "이○○ 방문진료 가능 지역 문의 - 24시간 내 답변 권장", link: "/admin/inquiries" },
-];
-const QUEUE_TODAY = [
-  { id: "APP-006", text: "정태호 가입신청 - 입금 확인 필요", link: "/admin/applications" },
-  { id: "APP-005", text: "이철수 가입신청 - 서류 검토 대기", link: "/admin/applications" },
-  { id: "TXN-012", text: "미매칭 입금 2건 - 수동 매칭 필요", link: "/admin/transactions" },
-];
-const QUEUE_LATER = [
-  { id: "SET-001", text: "서비스 카탈로그 이미지 업데이트", link: "/admin/catalog" },
-  { id: "SET-002", text: "3월 운영 리포트 생성", link: "/admin/reports" },
-];
-
-const WEEKLY_DATA = [
-  { day: "월", 재택의료: 3, 돌봄: 5, 건강공동체: 2 },
-  { day: "화", 재택의료: 4, 돌봄: 3, 건강공동체: 4 },
-  { day: "수", 재택의료: 2, 돌봄: 6, 건강공동체: 3 },
-  { day: "목", 재택의료: 5, 돌봄: 4, 건강공동체: 5 },
-  { day: "금", 재택의료: 3, 돌봄: 5, 건강공동체: 2 },
-];
-
-const MONTHLY_TREND = [
-  { month: "10월", 신청: 42, 완료: 38 },
-  { month: "11월", 신청: 48, 완료: 44 },
-  { month: "12월", 신청: 35, 완료: 33 },
-  { month: "1월", 신청: 52, 완료: 47 },
-  { month: "2월", 신청: 58, 완료: 51 },
-  { month: "3월", 신청: 15, 완료: 8 },
-];
-
-const RECENT_ACTIVITY = [
-  { id: "SVC-089", name: "김○○", service: "재택의료", status: "접수됨", time: "30분 전" },
-  { id: "SVC-088", name: "박○○", service: "돌봄", status: "확인중", time: "1시간 전" },
-  { id: "SVC-087", name: "이○○", service: "건강공동체", status: "일정확정", time: "2시간 전" },
-  { id: "SVC-086", name: "최○○", service: "재택의료", status: "진행중", time: "3시간 전" },
-  { id: "SVC-085", name: "정○○", service: "돌봄", status: "완료", time: "4시간 전" },
-];
-
-const TODAY_SCHEDULE = [
-  { time: "09:00", name: "김○○", service: "방문진료", area: "횡성읍", staff: "의사 정OO" },
-  { time: "10:30", name: "박○○", service: "돌봄 방문", area: "우천면", staff: "돌봄사 최OO" },
-  { time: "14:00", name: "이○○", service: "재활치료", area: "횡성읍", staff: "치료사 김OO" },
-  { time: "15:30", name: "최○○", service: "건강교실", area: "마을회관", staff: "강사 박OO" },
-  { time: "16:00", name: "한○○", service: "방문간호", area: "갑천면", staff: "간호사 이OO" },
-  { time: "17:00", name: "윤○○", service: "정서지원", area: "공근면", staff: "돌봄사 송OO" },
-  { time: "17:30", name: "오○○", service: "운동프로그램", area: "횡성읍", staff: "강사 박OO" },
-];
-
-const SHORTCUTS = [
-  { label: "가입 승인 대기", icon: UserPlus, link: "/admin/applications", count: 3 },
-  { label: "미매칭 입금", icon: Wallet, link: "/admin/transactions", count: 2 },
-  { label: "서비스 미배정", icon: ClipboardList, link: "/admin/services", count: 4 },
-  { label: "문의 인박스", icon: MessageSquare, link: "/admin/inquiries", count: 5 },
-];
+const financePath = "/admin/contributions?view=transfers";
+const panel = "min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
+const statusOrder = ["received", "awaiting_payment", "payment_confirmed", "under_review", "approved"];
 
 export function AdminDashboard() {
-  const { data: summary } = useDashboardSummaryQuery();
-  const kpiCards = KPI_CARDS.map((kpi) => {
-    if (!summary) return kpi;
-    if (kpi.label === "가입 승인 대기") return { ...kpi, value: summary.applicationsPending };
-    if (kpi.label === "입금 미매칭") return { ...kpi, value: summary.unmatchedTransactions };
-    if (kpi.label === "답변대기 문의") return { ...kpi, value: summary.inquiriesPending };
-    return kpi;
-  });
+  const visiblePaths = new Set([
+    useAdminAction("/admin/applications", "read") ? "/admin/applications" : "",
+    useAdminAction("/admin/increases", "read") ? "/admin/increases" : "",
+    useAdminAction("/admin/withdrawals", "read") ? "/admin/withdrawals" : "",
+    useAdminAction("/admin/contributions", "read") ? financePath : "",
+    useAdminAction("/admin/members", "read") ? "/admin/members" : "",
+    useAdminAction("/admin/transactions", "read") ? "/admin/transactions" : "",
+    useAdminAction("/admin/blacklist", "read") ? "/admin/blacklist" : "",
+    useAdminAction("/admin/calendar", "read") ? "/admin/calendar" : "",
+    useAdminAction("/admin/notices", "read") ? "/admin/notices" : "",
+  ]);
+  const [summary, setSummary] = useState<MembershipSummary | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    membershipOperations.summary().then(({ data }) => {
+      if (active) setSummary(data);
+    }).catch((failure: Error) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, []);
 
-  return (
-    <div className="space-y-6 max-w-[1400px]">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        {kpiCards.map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <Link
-              key={kpi.label}
-              to={kpi.link}
-              className="bg-white rounded-xl p-4 shadow-sm hover:shadow-md transition-all group"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: kpi.bg }}>
-                  <Icon size={18} style={{ color: kpi.accent }} />
-                </div>
-                <ChevronRight size={14} className="text-gray-300 group-hover:text-gray-500 transition-colors" />
-              </div>
-              <p className="text-2xl text-[#111827]" style={{ fontWeight: 700 }}>{kpi.value}</p>
-              <p className="text-xs text-gray-500 mt-1">{kpi.label}</p>
-            </Link>
-          );
-        })}
-      </div>
+  const cards = [
+    ...Object.entries(applications).map(([kind, item]) => ({
+      ...item, description: "처리 중인 신청", count: summary ? summary.pending[kind] ?? 0 : null,
+    })),
+    { title: "은행 거래 대조", description: "확인 대기 거래", path: financePath, icon: Wallet, count: summary?.unmatched, tone: "bg-teal-50 text-teal-800" },
+    { title: "조합원 목록", description: "활동 중인 조합원", path: "/admin/members", icon: Users, count: summary?.active, tone: "bg-slate-100 text-slate-700" },
+  ].filter((card) => visiblePaths.has(card.path));
+  const tasks = [...(summary?.stages ?? [])].sort((first, second) =>
+    statusOrder.indexOf(first.status) - statusOrder.indexOf(second.status));
+  const recent = summary?.recent ?? [];
+  const numberLabel = (count: number | null | undefined) => count?.toLocaleString("ko-KR") ?? "—";
 
-      {/* Task Queue + Quick Shortcuts */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Task Queue */}
-        <div className="xl:col-span-2 bg-white rounded-xl p-5 shadow-sm">
-          <h3 className="text-sm text-[#111827] mb-4" style={{ fontWeight: 700 }}>오늘의 작업 큐</h3>
-          <div className="space-y-4">
-            {/* Urgent */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <AlertTriangle size={14} className="text-[#111827]" />
-                <span className="text-xs text-[#111827]" style={{ fontWeight: 700 }}>지금 처리하면 좋은 것</span>
-                <span className="text-[10px] bg-[#111827] text-white px-1.5 py-0.5 rounded-full" style={{ fontWeight: 600 }}>{QUEUE_URGENT.length}</span>
-              </div>
-              <div className="space-y-1.5">
-                {QUEUE_URGENT.map((q) => (
-                  <Link key={q.id} to={q.link} className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors group">
-                    <span className="text-xs text-gray-400 shrink-0 w-16">{q.id}</span>
-                    <span className="text-sm text-[#374151] flex-1">{q.text}</span>
-                    <ArrowRight size={14} className="text-gray-300 group-hover:text-[#1F6B78] shrink-0" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Today */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Clock size={14} className="text-[#1F6B78]" />
-                <span className="text-xs text-[#1F6B78]" style={{ fontWeight: 700 }}>오늘 중 처리</span>
-                <span className="text-[10px] bg-[#1F6B78] text-white px-1.5 py-0.5 rounded-full" style={{ fontWeight: 600 }}>{QUEUE_TODAY.length}</span>
-              </div>
-              <div className="space-y-1.5">
-                {QUEUE_TODAY.map((q) => (
-                  <Link key={q.id} to={q.link} className="flex items-center gap-3 p-2.5 rounded-lg bg-[#F8F9FA] hover:bg-[#1F6B78]/5 transition-colors group">
-                    <span className="text-xs text-gray-400 shrink-0 w-16">{q.id}</span>
-                    <span className="text-sm text-[#374151] flex-1">{q.text}</span>
-                    <ArrowRight size={14} className="text-gray-300 group-hover:text-[#1F6B78] shrink-0" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Later */}
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 size={14} className="text-[#67B89A]" />
-                <span className="text-xs text-[#67B89A]" style={{ fontWeight: 700 }}>여유 있을 때</span>
-              </div>
-              <div className="space-y-1.5">
-                {QUEUE_LATER.map((q) => (
-                  <Link key={q.id} to={q.link} className="flex items-center gap-3 p-2.5 rounded-lg bg-[#F8F9FA] hover:bg-[#67B89A]/5 transition-colors group">
-                    <span className="text-xs text-gray-400 shrink-0 w-16">{q.id}</span>
-                    <span className="text-sm text-[#374151] flex-1">{q.text}</span>
-                    <ArrowRight size={14} className="text-gray-300 group-hover:text-[#67B89A] shrink-0" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </div>
+  return <div className="space-y-6 text-slate-900">
+    <h1 className="text-2xl font-bold">대시보드</h1>
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    <section aria-label="조합원 운영 현황" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      {cards.map(({ title, path, description, count, icon: Icon, tone }) => <Link key={path} to={path}
+        className="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-sky-400">
+        <div className="flex items-center justify-between">
+          <span className={`grid size-9 place-items-center rounded-lg ${tone}`}><Icon size={18} aria-hidden="true" /></span>
+          <ChevronRight size={16} className="text-slate-400 group-hover:text-sky-700" aria-hidden="true" />
         </div>
+        <h2 className="mt-3 text-sm font-semibold">{title}</h2>
+        <p className="mt-1 text-2xl font-bold tabular-nums">{numberLabel(count)}</p>
+        <p className="mt-1 text-xs text-slate-600">{description}</p>
+      </Link>)}
+    </section>
 
-        {/* Quick Shortcuts */}
-        <div className="space-y-6">
-          <div className="bg-white rounded-xl p-5 shadow-sm">
-            <h3 className="text-sm text-[#111827] mb-4" style={{ fontWeight: 700 }}>빠른 바로가기</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {SHORTCUTS.map((s) => {
-                const Icon = s.icon;
-                return (
-                  <Link
-                    key={s.label}
-                    to={s.link}
-                    className="flex flex-col items-center gap-2 p-3 rounded-lg bg-[#F8F9FA] hover:bg-[#1F6B78]/5 transition-colors group"
-                  >
-                    <div className="relative">
-                      <Icon size={20} className="text-[#1F6B78]" />
-                      {s.count > 0 && (
-                        <span className="absolute -top-1.5 -right-2.5 text-[10px] bg-[#1F6B78] text-white w-4 h-4 rounded-full flex items-center justify-center" style={{ fontWeight: 700 }}>
-                          {s.count}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs text-gray-600 text-center" style={{ fontWeight: 500 }}>{s.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Mini Calendar */}
-          <div className="bg-white rounded-xl p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm text-[#111827]" style={{ fontWeight: 700 }}>오늘 일정</h3>
-              <Link to="/admin/calendar" className="text-xs text-[#1F6B78] hover:underline" style={{ fontWeight: 600 }}>
-                캘린더 열기 →
-              </Link>
-            </div>
-            <div className="space-y-2">
-              {TODAY_SCHEDULE.slice(0, 4).map((s, i) => (
-                <div key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-[#F8F9FA]">
-                  <span className="text-xs text-[#1F6B78] shrink-0 w-10 mt-0.5" style={{ fontWeight: 700 }}>{s.time}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs text-[#111827] truncate" style={{ fontWeight: 600 }}>{s.name} — {s.service}</p>
-                    <p className="text-[11px] text-gray-400 truncate">{s.area} · {s.staff}</p>
-                  </div>
-                </div>
-              ))}
-              {TODAY_SCHEDULE.length > 4 && (
-                <p className="text-xs text-gray-400 text-center pt-1">+{TODAY_SCHEDULE.length - 4}건 더</p>
-              )}
-            </div>
-          </div>
+    <div className="grid gap-5 xl:grid-cols-3">
+      <section className={`${panel} xl:col-span-2`}>
+        <h2 className="font-semibold">처리할 업무</h2>
+        <div className="mt-3 divide-y divide-slate-100">
+          {tasks.map(({ kind, status, total }) => {
+            const item = applications[kind];
+            return <Link key={`${kind}-${status}`} to={`${item.path}?status=${status}`}
+              className="flex items-center gap-3 rounded-md px-2 py-3 hover:bg-slate-50">
+              <item.icon size={17} className="shrink-0 text-slate-500" aria-hidden="true" />
+              <span className="flex-1 text-sm">{item.title} <span className="text-slate-500">· {membershipStatuses[status]}</span></span>
+              <span className="shrink-0 text-sm tabular-nums">{numberLabel(total)}건</span>
+              <ArrowRight size={15} className="shrink-0 text-slate-400" aria-hidden="true" />
+            </Link>;
+          })}
+          {visiblePaths.has(financePath) && Boolean(summary?.unmatched) && <Link to={financePath} className="flex items-center gap-3 px-2 py-3 hover:bg-slate-50">
+            <Wallet size={17} className="shrink-0 text-slate-500" aria-hidden="true" />
+            <span className="flex-1 text-sm">은행 거래 대조 <span className="text-slate-500">· 확인 대기</span></span>
+            <span className="text-sm tabular-nums">{numberLabel(summary?.unmatched)}건</span>
+            <ArrowRight size={15} className="text-slate-400" aria-hidden="true" />
+          </Link>}
+          {summary && !tasks.length && !summary.unmatched && <p className="py-4 text-sm text-slate-600">처리 대기 중인 업무가 없습니다.</p>}
+          {!summary && !error && <p role="status" className="py-4 text-sm text-slate-600">업무 현황을 불러오는 중…</p>}
         </div>
-      </div>
+      </section>
+      <section className={panel}>
+        <h2 className="font-semibold">빠른 바로가기</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {shortcuts.filter(({ path }) => visiblePaths.has(path)).map(({ title, path, icon: Icon }) => <Link key={path} to={path}
+            className="flex min-h-20 flex-col justify-center gap-2 rounded-lg bg-slate-50 p-3 text-sm font-medium hover:bg-sky-50">
+            <Icon size={17} className="text-sky-800" aria-hidden="true" />{title}
+          </Link>)}
+        </div>
+      </section>
+    </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <h3 className="text-sm text-[#111827] mb-4" style={{ fontWeight: 700 }}>이번 주 서비스별 신청</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={WEEKLY_DATA} barCategoryGap="20%">
-              <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" />
-              <XAxis dataKey="day" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Bar name="bar-재택의료" dataKey="재택의료" fill="#1F6B78" radius={[4, 4, 0, 0]} />
-              <Bar name="bar-돌봄" dataKey="돌봄" fill="#67B89A" radius={[4, 4, 0, 0]} />
-              <Bar name="bar-건강공동체" dataKey="건강공동체" fill="#C9B99A" radius={[4, 4, 0, 0]} />
+    <div className="grid gap-5 xl:grid-cols-3">
+      <section className={`${panel} xl:col-span-2`}>
+        <h2 className="font-semibold">월별 신청·완료 추이</h2>
+        {summary && <div className="mt-4 h-[230px] text-xs">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={summary.monthly} margin={{ left: -16 }}>
+              <CartesianGrid stroke="#e2e8f0" vertical={false} />
+              <XAxis dataKey="month" tickFormatter={(month: string) => `${Number(month.slice(-2))}월`} tickLine={false} />
+              <YAxis allowDecimals={false} tickLine={false} />
+              <Tooltip labelFormatter={(month) => String(month)} />
+              <Legend />
+              <Bar dataKey="received" name="접수" fill="#0284c7" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="completed" name="완료" fill="#0f766e" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
-        </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm">
-          <h3 className="text-sm text-[#111827] mb-4" style={{ fontWeight: 700 }}>월별 신청/완료 추이</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={MONTHLY_TREND}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F0F0F0" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip />
-              <Line name="line-신청" type="monotone" dataKey="신청" stroke="#1F6B78" strokeWidth={2} dot={{ r: 3 }} />
-              <Line name="line-완료" type="monotone" dataKey="완료" stroke="#67B89A" strokeWidth={2} dot={{ r: 3 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="bg-white rounded-xl p-5 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm text-[#111827]" style={{ fontWeight: 700 }}>최근 활동</h3>
-          <Link to="/admin/services" className="text-xs text-[#1F6B78]" style={{ fontWeight: 600 }}>전체 보기 →</Link>
-        </div>
-        <div className="space-y-2">
-          {RECENT_ACTIVITY.map((r) => (
-            <div key={r.id} className="flex items-center justify-between p-3 rounded-lg bg-[#F8F9FA] hover:bg-[#1F6B78]/5 transition-colors cursor-pointer">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#1F6B78]/10 flex items-center justify-center text-xs text-[#1F6B78]" style={{ fontWeight: 600 }}>
-                  {r.name[0]}
-                </div>
-                <div>
-                  <p className="text-sm text-[#111827]" style={{ fontWeight: 500 }}>{r.name} · {r.service}</p>
-                  <p className="text-xs text-gray-400">{r.id} · {r.time}</p>
-                </div>
-              </div>
-              <StatusBadge status={r.status} />
-            </div>
-          ))}
-        </div>
-      </div>
+        </div>}
+      </section>
+      <section className={panel}>
+        <h2 className="font-semibold">최근 처리</h2>
+        {summary && <ul className="mt-2 divide-y divide-slate-100">
+          {recent.map(({ kind, status, created_at }, index) => <li className="py-2.5 text-sm" key={`${created_at}-${index}`}>
+            <Link to={applications[kind].path} className="flex flex-wrap items-center justify-between gap-1 hover:text-sky-800">
+              <span>{applications[kind].title} · {membershipStatuses[status]}</span>
+              <time className="text-xs text-slate-500">{dateLabel(created_at)}</time>
+            </Link>
+          </li>)}
+          {!recent.length && <li className="py-3 text-sm text-slate-600">최근 처리 기록이 없습니다.</li>}
+        </ul>}
+      </section>
     </div>
-  );
+  </div>;
 }

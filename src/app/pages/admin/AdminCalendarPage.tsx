@@ -1,5 +1,9 @@
-import { API_BASE_URL } from "../../lib/api/client";
-import { Fragment, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { serviceDispatchPath, workStatuses } from "../../lib/api/serviceDispatch";
+import { GoogleCalendarPanel } from "../../components/admin/GoogleCalendarPanel";
+import { PHASE1_API_BASE_URL } from "../../lib/api/client";
+import { adminApi } from "../../lib/api/admin";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Download, Loader2, Plus } from "lucide-react";
 import { Badge, StatusBadge } from "../../components/admin/AdminBadge";
 import { AdminModal } from "../../components/admin/AdminModal";
@@ -10,6 +14,7 @@ type CalendarView = "day" | "week" | "month" | "staff";
 type CalendarEvent = {
   id: number;
   requestId: number;
+  category: string | null;
   requestNo: string;
   applicantName: string;
   serviceTitle: string;
@@ -30,6 +35,7 @@ type StaffItem = {
 
 type ServiceRequestItem = {
   id: number;
+  category: string | null;
   requestNo: string;
   applicantName: string;
   serviceTitle: string;
@@ -71,6 +77,7 @@ function statusLabel(value: string) {
 
 export function AdminCalendarPage() {
   const [view, setView] = useState<CalendarView>("week");
+  const [canManage, setCanManage] = useState(!import.meta.env.VITE_PHASE1_API_BASE_URL);
   const [targetDate, setTargetDate] = useState(toDateInput(new Date()));
   const [staffFilter, setStaffFilter] = useState<number | "">("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -82,6 +89,7 @@ export function AdminCalendarPage() {
   const [endAt, setEndAt] = useState("");
   const [locationSummary, setLocationSummary] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const eventQuery = useCalendarEventsQuery({
@@ -93,13 +101,21 @@ export function AdminCalendarPage() {
   const requestQuery = useServiceRequestsQuery({ page: 1, pageSize: 300 });
 
   const upsertEvent = useUpsertCalendarEventMutation();
+  useEffect(() => {
+    if (!import.meta.env.VITE_PHASE1_API_BASE_URL) return;
+    let active = true;
+    adminApi.serviceAccess().then(({ data }) => {
+      if (active) setCanManage(data.staffId == null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const events = (eventQuery.data ?? []) as CalendarEvent[];
   const staffRows = (staffQuery.data ?? []) as StaffItem[];
   const requestRows = (requestQuery.data ?? []) as ServiceRequestItem[];
 
   const requestsForEditor = useMemo(
-    () => requestRows.filter((row) => ["waiting_schedule", "scheduled", "in_progress"].includes(row.status)),
+    () => requestRows.filter((row) => !row.category && ["received", "needs_info", "waiting_schedule", "scheduled", "in_progress"].includes(row.status)),
     [requestRows],
   );
 
@@ -124,13 +140,28 @@ export function AdminCalendarPage() {
     setEditorOpen(true);
   };
 
-  const openEdit = (event: CalendarEvent) => {
+  const openEdit = async (event: CalendarEvent) => {
+    if (loadingEdit) return;
+    let details = event;
+    setActionError(null);
+    if (import.meta.env.VITE_PHASE1_API_BASE_URL) {
+      setLoadingEdit(true);
+      try {
+        const { data } = await adminApi.serviceRequestDetail(event.requestId);
+        details = { ...event, locationSummary: data.locationSummary ?? null };
+      } catch (failure) {
+        setActionError(failure instanceof Error ? failure.message : "일정 상세를 불러올 수 없습니다.");
+        return;
+      } finally {
+        setLoadingEdit(false);
+      }
+    }
     setEditingEvent(event);
     setRequestId(event.requestId);
     setStaffId(event.staffId || "");
     setStartAt(toDateTimeInput(event.startAt));
     setEndAt(toDateTimeInput(event.endAt));
-    setLocationSummary(event.locationSummary || "");
+    setLocationSummary(details.locationSummary || "");
     setActionError(null);
     setEditorOpen(true);
   };
@@ -159,7 +190,11 @@ export function AdminCalendarPage() {
   };
 
   const exportCsv = () => {
-    const base = API_BASE_URL;
+    if (import.meta.env.VITE_PHASE1_API_BASE_URL) {
+      window.location.hash = "/admin/export";
+      return;
+    }
+    const base = PHASE1_API_BASE_URL;
     const q = new URLSearchParams();
     q.set("view", view);
     q.set("target_date", targetDate);
@@ -177,6 +212,7 @@ export function AdminCalendarPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={openCreate}
+            disabled={!canManage || loadingEdit}
             className="px-3.5 py-2 rounded-lg bg-[#1F6B78] text-white text-xs cursor-pointer hover:bg-[#185A65] flex items-center gap-1.5"
             style={{ fontWeight: 600 }}
           >
@@ -184,6 +220,7 @@ export function AdminCalendarPage() {
           </button>
           <button
             onClick={exportCsv}
+            disabled={!canManage}
             className="px-3.5 py-2 rounded-lg border border-gray-200 text-xs text-[#374151] cursor-pointer hover:bg-gray-50 flex items-center gap-1.5"
             style={{ fontWeight: 500 }}
           >
@@ -191,6 +228,7 @@ export function AdminCalendarPage() {
           </button>
         </div>
       </div>
+      {!editorOpen && actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
 
       <div className="bg-white rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-2">
         {(["day", "week", "month", "staff"] as CalendarView[]).map((item) => (
@@ -224,6 +262,8 @@ export function AdminCalendarPage() {
 
         <div className="ml-auto text-xs text-gray-500">조회 {events.length}건</div>
       </div>
+
+      <GoogleCalendarPanel view={view} date={targetDate} />
 
       {eventQuery.loading && <div className="bg-white rounded-xl p-8 text-sm text-gray-500">일정을 불러오는 중...</div>}
       {!eventQuery.loading && eventQuery.error && <div className="bg-white rounded-xl p-8 text-sm text-red-500">{eventQuery.error}</div>}
@@ -264,14 +304,16 @@ export function AdminCalendarPage() {
                         </td>
                         <td className="px-4 py-3 hidden lg:table-cell text-gray-600">{event.serviceTitle}</td>
                         <td className="px-4 py-3 text-gray-600">{event.staffName || "미배정"}</td>
-                        <td className="px-4 py-3"><StatusBadge status={statusLabel(event.status)} /></td>
+                        <td className="px-4 py-3"><StatusBadge status={workStatuses[event.status] ?? statusLabel(event.status)} /></td>
                         <td className="px-4 py-3">
-                          <button
-                            onClick={() => openEdit(event)}
+                          {event.category ? <Link to={serviceDispatchPath(event.category, event.requestId)}
+                            className="inline-flex rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700">배정 열기</Link> : <button
+                            disabled={!canManage || loadingEdit}
+                            onClick={() => void openEdit(event)}
                             className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50"
                           >
                             수정
-                          </button>
+                          </button>}
                         </td>
                       </tr>
                     ))}

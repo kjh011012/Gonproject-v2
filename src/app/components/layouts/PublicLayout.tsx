@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   Menu, X, Phone, Mail, MapPin, Eye,
   ChevronDown, ChevronRight, Heart, LogIn,
@@ -21,7 +21,7 @@ import { usePageVisibilityQuery } from "../../hooks/public/usePublicQueries";
 /* ─── Navigation Structure ─── */
 const NAV_ITEMS = [
   {
-    label: "조합소개",
+    label: "(가칭)G온돌봄",
     path: "/about",
     desc: "지역에 뿌리내린 의료·돌봄 공동체를 소개합니다.",
     accent: "#1F4B43",
@@ -85,6 +85,7 @@ const UTILITY_ITEMS = [
 ];
 
 const HIDDEN_NAV_LABELS = new Set(["조합원"]);
+const DESKTOP_NAV_GRID = "lg:mx-auto lg:grid lg:max-w-[1584px] lg:grid-cols-[292px_minmax(0,1fr)_236px] lg:px-4 xl:grid-cols-[336px_minmax(0,1fr)_312px] xl:px-8";
 
 type IsPageVisible = (path: string) => boolean;
 
@@ -111,11 +112,37 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
     .map((item) => ({ ...item, children: item.children.filter((child) => isPageVisible(child.path)) }));
   const serviceUnits = visibleNavItems.find((item) => item.path === "/services")?.children
     .filter((child) => managedPageGroup(child.path)) ?? [];
+  const desktopNavItems = [...visibleNavItems.map((item) => {
+    if (item.path === "/about") {
+      return {
+        ...item,
+        desc: "(가칭)G온돌봄 의료복지사회적협동조합은 횡성 주민이 함께 참여해 이웃에게 필요한 의료와 돌봄을 연결하고, 누구나 살던 곳에서 건강하게 지낼 수 있도록 돕는 협동조합입니다.",
+        children: [{ label: "조합소개", path: "/about" }, ...item.children],
+      };
+    }
+    if (item.path === "/community") {
+      return { ...item, children: [...item.children, { label: "지금 우리조합은", path: "/community/resources" }] };
+    }
+    return item;
+  }), {
+    label: "조합원",
+    path: "/join",
+    desc: "가입과 출자금 증좌, 탈퇴와 환급 절차를 확인하고 신청할 수 있습니다.",
+    children: [
+      { label: "가입·증좌", path: "/join" },
+      { label: "탈퇴·환급", path: "/join/withdraw" },
+    ],
+  }];
+
   const { isSenior, toggleSenior } = useSeniorMode();
+  const reduceMotion = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const megaMenuTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [desktopNavOpen, setDesktopNavOpen] = useState(false);
+  const [desktopMenuGroup, setDesktopMenuGroup] = useState<string>();
+  const desktopPrimaryNav = useRef<HTMLElement>(null);
+  const desktopMenuPanel = useRef<HTMLElement>(null);
+  const header = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
@@ -123,22 +150,39 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => { setMobileOpen(false); setHoveredNav(null); }, [location.pathname]);
+  useEffect(() => { setMobileOpen(false); setDesktopNavOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    if (!desktopNavOpen) return;
+    const breakpoint = window.matchMedia("(min-width: 1024px)");
+    const closeOnMobile = () => { if (!breakpoint.matches) setDesktopNavOpen(false); };
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setDesktopNavOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (desktopMenuPanel.current?.contains(document.activeElement)) {
+        desktopPrimaryNav.current?.querySelector<HTMLAnchorElement>(`[data-menu-group="${desktopMenuGroup}"]`)?.focus();
+      }
+      setDesktopNavOpen(false);
+    };
+    breakpoint.addEventListener("change", closeOnMobile);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      breakpoint.removeEventListener("change", closeOnMobile);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [desktopNavOpen, desktopMenuGroup]);
 
   const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + "/");
-
-  const handleNavEnter = (label: string) => {
-    if (megaMenuTimeout.current) clearTimeout(megaMenuTimeout.current);
-    setHoveredNav(label);
-  };
-  const handleNavLeave = () => {
-    megaMenuTimeout.current = setTimeout(() => setHoveredNav(null), 120);
-  };
-  const handleMegaEnter = () => {
-    if (megaMenuTimeout.current) clearTimeout(megaMenuTimeout.current);
-  };
-
-  const transparent = isHome && !scrolled;
+  const desktopItemActive = (item: (typeof desktopNavItems)[number]) =>
+    isActive(item.path) || item.children.some((child) => isActive(child.path));
+  const describedMenuGroup = desktopNavItems.find((item) => item.path === desktopMenuGroup)
+    ?? desktopNavItems.find(desktopItemActive)
+    ?? desktopNavItems[0];
+  const transparent = isHome && !scrolled && !desktopNavOpen;
 
   return (
     <div onClickCapture={previewContent ? (event) => {
@@ -151,15 +195,21 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
 
       {/* ═══ HEADER ═══ */}
       <header
+        ref={header}
         className="fixed top-0 left-0 right-0 z-50"
-        onMouseLeave={handleNavLeave}
+        onMouseLeave={() => {
+          if (!desktopMenuPanel.current?.contains(document.activeElement)) setDesktopNavOpen(false);
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setDesktopNavOpen(false);
+        }}
       >
         {/* Glass background layer */}
         <div
-          className={`absolute inset-0 transition-all duration-500 ${
+          className={`pointer-events-none absolute inset-0 transition-all duration-500 ${
             transparent
               ? "bg-gradient-to-b from-black/20 to-transparent"
-              : "bg-white/80 backdrop-blur-2xl shadow-[0_1px_3px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.04)]"
+              : desktopNavOpen ? "bg-white" : "bg-white/80 backdrop-blur-2xl shadow-[0_1px_3px_rgba(0,0,0,0.05),0_8px_24px_rgba(0,0,0,0.04)]"
           }`}
         />
 
@@ -169,13 +219,13 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
         </div>
 
         {/* Main navigation bar */}
-        <div className="relative w-full px-4 sm:px-8 lg:px-10">
-          <div className="flex items-center justify-between h-16 lg:h-[68px]">
+        <div className="relative w-full px-4 sm:px-8 lg:px-0">
+          <div className={`flex h-16 items-center justify-between lg:h-[68px] ${DESKTOP_NAV_GRID}`}>
             {/* Logo */}
             <Link
               to="/"
               aria-label="G온돌봄 홈페이지"
-              className="hidden shrink-0 rounded-lg px-2 py-1 lg:inline-flex"
+              className="hidden shrink-0 justify-self-start rounded-lg px-2 py-1 lg:inline-flex"
             >
               <NavbarBrand onDarkBackground={transparent} />
             </Link>
@@ -188,108 +238,40 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
               <NavbarBrand onDarkBackground={transparent} />
             </Link>
 
-            {/* Desktop Nav */}
-            <nav className="hidden lg:flex items-center gap-0">
-              {visibleNavItems.map((item) => {
-                const active = isActive(item.path);
-                const hovered = hoveredNav === item.label;
-                return (
-                  <div
-                    key={item.label}
-                    className="relative"
-                    onMouseEnter={() => handleNavEnter(item.label)}
-                    onMouseLeave={handleNavLeave}
-                  >
-                    <Link
-                      to={item.path}
-                      className={`relative flex items-center gap-1 px-4 py-2 text-sm transition-all duration-300 ${
-                        active
-                          ? transparent ? "text-white" : "text-[#1F4B43]"
-                          : transparent ? "text-white/80 hover:text-white" : "text-[#555] hover:text-[#1F4B43]"
-                      }`}
-                      style={{ fontWeight: active ? 600 : 500 }}
-                    >
-                      {item.label}
-                      {item.children.length > 0 && (
-                        <ChevronDown
-                          size={13}
-                          className={`transition-transform duration-300 ${hovered ? "rotate-180" : ""}`}
-                          style={{ opacity: 0.6 }}
-                        />
-                      )}
-                      {/* Active underline */}
-                      <span
-                        className={`absolute bottom-0 left-4 right-4 h-[2px] rounded-full transition-all duration-300 ${
-                          active
-                            ? transparent ? "bg-white opacity-100" : "bg-[#1F4B43] opacity-100"
-                            : hovered
-                              ? transparent ? "bg-white/50 opacity-100" : "bg-[#1F4B43]/30 opacity-100"
-                              : "opacity-0"
-                        }`}
-                      />
-                    </Link>
-
-                    {/* ── Individual Dropdown ── */}
-                    <AnimatePresence>
-                      {hovered && item.children.length > 0 && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 6, scale: 0.98 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                          className="absolute top-full left-1/2 -translate-x-1/2 pt-2 z-50"
-                          onMouseEnter={handleMegaEnter}
-                          onMouseLeave={handleNavLeave}
-                        >
-                          <div
-                            className="bg-white rounded-xl overflow-hidden min-w-[200px]"
-                            style={{ boxShadow: "0 8px 32px -4px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.04)" }}
-                          >
-                            {/* Top accent bar */}
-                            <div className="h-[2px]" style={{ background: item.accent }} />
-
-                            <div className="py-2 px-1">
-                              {item.children.map((child, ci) => {
-                                const childActive = isActive(child.path);
-                                return (
-                                  <Link
-                                    key={child.path}
-                                    to={child.path}
-                                    className={`group/item flex items-center gap-2.5 px-4 py-2.5 mx-1 rounded-lg text-[13.5px] transition-all duration-200 ${
-                                      childActive
-                                        ? "text-[#1F4B43] bg-[#1F4B43]/5"
-                                        : "text-[#444] hover:text-[#1F4B43] hover:bg-[#F8F8F6]"
-                                    }`}
-                                    style={{ fontWeight: childActive ? 600 : 450 }}
-                                  >
-                                    <span className="flex-1">{child.label}</span>
-                                    {/* Hover arrow */}
-                                    <ChevronRight
-                                      size={13}
-                                      className={`shrink-0 transition-all duration-200 ${
-                                        childActive
-                                          ? "opacity-60 text-[#1F4B43]"
-                                          : "opacity-0 -translate-x-1 group-hover/item:opacity-40 group-hover/item:translate-x-0"
-                                      }`}
-                                    />
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
+            {/* Desktop navigation */}
+            <nav ref={desktopPrimaryNav} aria-label="주 메뉴" className="hidden h-full grid-cols-5 lg:grid">
+              {desktopNavItems.map((item) => {
+                const active = desktopItemActive(item);
+                const highlighted = desktopNavOpen && describedMenuGroup.path === item.path;
+                return <Link
+                  key={item.path}
+                  to={item.path}
+                  data-menu-group={item.path}
+                  aria-controls="desktop-site-menu"
+                  onMouseEnter={() => {
+                    setDesktopMenuGroup(item.path);
+                    setDesktopNavOpen(true);
+                  }}
+                  onFocus={(event) => {
+                    setDesktopMenuGroup(item.path);
+                    if (event.currentTarget.matches(":focus-visible")) setDesktopNavOpen(true);
+                  }}
+                  onClick={() => setDesktopNavOpen(false)}
+                  aria-current={currentPath === item.path ? "page" : undefined}
+                  className={`grid place-items-center whitespace-nowrap px-1 text-center text-sm xl:text-[15px] ${
+                    transparent ? "text-white/90 hover:text-white" : "text-[#20282b]"
+                  } ${active || highlighted ? "font-bold" : "font-semibold"}`}
+                >
+                  {item.label}
+                </Link>;
               })}
             </nav>
 
             {/* Desktop actions */}
-            <div className="hidden lg:flex items-center gap-2">
+            <div className="hidden items-center justify-end gap-1 lg:flex xl:gap-2">
               <button
                 onClick={toggleSenior}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm cursor-pointer transition-all ${
+                className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm cursor-pointer transition-all xl:px-3.5 ${
                   isSenior
                     ? "bg-[#C87C5A] text-white"
                     : transparent
@@ -299,11 +281,11 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
                 style={{ fontWeight: 500 }}
               >
                 <Eye size={14} />
-                {isSenior ? "어르신 모드 ON" : "어르신 모드"}
+                <span className="sr-only xl:not-sr-only">{isSenior ? "어르신 모드 ON" : "어르신 모드"}</span>
               </button>
               <Link
                 to="/join"
-                className="group flex items-center gap-1.5 px-5 py-2 rounded-full text-sm bg-[#1F4B43] text-white hover:bg-[#163832] transition-all duration-300 shadow-sm hover:shadow-md"
+                className="group flex items-center gap-1.5 whitespace-nowrap px-3 py-2 rounded-full text-sm xl:px-5 bg-[#1F4B43] text-white hover:bg-[#163832] transition-all duration-300 shadow-sm hover:shadow-md"
                 style={{ fontWeight: 600 }}
               >
                 조합원 가입
@@ -350,6 +332,61 @@ export function PublicLayout({ previewContent }: { previewContent?: React.ReactN
             </div>
           </div>
         </div>
+
+        {desktopNavOpen && <motion.nav
+          id="desktop-site-menu"
+          ref={desktopMenuPanel}
+          aria-label="전체 메뉴"
+          initial={reduceMotion ? false : { height: 0 }}
+          animate={{ height: "auto" }}
+          transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+          className="relative hidden overflow-hidden border-t border-[#e3ebe3] bg-white shadow-[0_14px_30px_rgba(22,45,36,0.13)] lg:block"
+        >
+          <div className="max-h-[calc(100dvh-71px)] overflow-y-auto">
+            <div className={DESKTOP_NAV_GRID}>
+              <div
+                className="col-start-1 row-start-1 border-r border-[#e6ece5] py-7 pl-2 pr-8 xl:pr-12"
+                aria-live="polite"
+              >
+                <strong className="mb-3 block text-[22px] font-bold leading-tight text-[#1F4B43]">
+                  {describedMenuGroup.path === "/about" ? "(가칭)G온돌봄은?" : describedMenuGroup.label}
+                </strong>
+                <p className="max-w-[15rem] break-keep text-[15px] leading-[1.75] text-[#43574c]">
+                  {describedMenuGroup.desc}
+                </p>
+              </div>
+              <div className="col-start-2 row-start-1 grid grid-cols-5">
+                {desktopNavItems.map((item) => {
+                  const links = item.children.length ? item.children : [{ label: item.label, path: item.path }];
+                  return <section
+                    key={item.path}
+                    onMouseEnter={() => setDesktopMenuGroup(item.path)}
+                    onFocus={() => setDesktopMenuGroup(item.path)}
+                    className="border-l border-[#e6ece5] px-1 py-5 first:border-l-0 xl:px-2"
+                  >
+                    <h2 className="sr-only">{item.label}</h2>
+                    <ul className="space-y-1">
+                      {links.map(({ label, path }) =>
+                        <li key={path}>
+                          <Link
+                            to={path}
+                            onClick={() => setDesktopNavOpen(false)}
+                            aria-current={currentPath === path ? "page" : undefined}
+                            className={`flex min-h-10 items-center justify-center rounded-md px-1 py-1.5 text-center text-sm leading-snug text-[#20282b] hover:bg-[#f5f6f6] focus-visible:outline-2 focus-visible:outline-offset-0 ${
+                              currentPath === path ? "font-semibold" : ""
+                            }`}
+                          >
+                            {label}
+                          </Link>
+                        </li>
+                      )}
+                    </ul>
+                  </section>;
+                })}
+              </div>
+            </div>
+          </div>
+        </motion.nav>}
 
         {/* ── Mobile Full-Screen Drawer ── */}
         <AnimatePresence>

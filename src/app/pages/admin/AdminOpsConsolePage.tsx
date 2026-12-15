@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { Link } from "react-router";
+import { serviceDispatchPath } from "../../lib/api/serviceDispatch";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Loader2, Search } from "lucide-react";
 import { Badge, StatusBadge } from "../../components/admin/AdminBadge";
 import { AdminDetailPanel, DetailField, DetailTabs } from "../../components/admin/AdminDetailPanel";
+import { useAdminAction } from "../../components/layouts/AdminLayout";
 import {
   useOpsQueuesQuery,
   useOpsRowsQuery,
@@ -18,12 +21,14 @@ type OpsRow = {
   name: string;
   phone: string;
   serviceTitle: string;
+  category: string | null;
   preferredDate: string | null;
   region: string | null;
   status: string;
   staffId: number | null;
   priority: string;
   scheduledStart: string | null;
+  scheduledEnd: string | null;
 };
 
 type StaffItem = {
@@ -36,6 +41,7 @@ function statusLabel(value: string) {
   if (value === "received") return "접수";
   if (value === "needs_info") return "추가정보";
   if (value === "waiting_schedule") return "일정대기";
+  if (value === "awaiting_acceptance") return "수락 대기";
   if (value === "scheduled") return "일정확정";
   if (value === "in_progress") return "진행중";
   if (value === "completed") return "완료";
@@ -64,6 +70,7 @@ function toDateTimeInput(value: string | null | undefined) {
 }
 
 export function AdminOpsConsolePage() {
+  const canUpdate = useAdminAction("/admin/ops-console", "update");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -95,6 +102,18 @@ export function AdminOpsConsolePage() {
   const staffRows = (staffQuery.data ?? []) as StaffItem[];
 
   const selectedRow = selectedRowId == null ? null : rows.find((row) => row.id === selectedRowId) ?? null;
+  const [privateContact, setPrivateContact] = useState<{ id: number; phone: string }>();
+  const [contactError, setContactError] = useState("");
+  useEffect(() => {
+    setPrivateContact(undefined);
+    setContactError("");
+    if (!import.meta.env.VITE_PHASE1_API_BASE_URL || selectedRowId == null) return;
+    let active = true;
+    adminApi.serviceRequestDetail(selectedRowId)
+      .then(({ data }) => { if (active) setPrivateContact({ id: selectedRowId, phone: data.applicantPhone }); })
+      .catch((error: Error) => { if (active) setContactError(error.message); });
+    return () => { active = false; };
+  }, [selectedRowId]);
 
   const staffNameById = useMemo(() => {
     const map = new Map<number, string>();
@@ -114,13 +133,14 @@ export function AdminOpsConsolePage() {
   }, [queuesQuery.data]);
 
   const selectedCount = selectedIds.size;
+  const bulkRows = rows.filter((row) => !row.category);
 
   const selectAll = (checked: boolean) => {
     if (!checked) {
       setSelectedIds(new Set());
       return;
     }
-    setSelectedIds(new Set(rows.map((row) => row.id)));
+    setSelectedIds(new Set(bulkRows.map((row) => row.id)));
   };
 
   const toggleSelect = (id: number) => {
@@ -188,22 +208,21 @@ export function AdminOpsConsolePage() {
   };
 
   const saveSingle = async () => {
-    if (!selectedRow) return;
+    if (!selectedRow || selectedRow.category) return;
     setSaving(true);
     setActionMessage(null);
     try {
-      if (targetStaffId !== "") {
-        await adminApi.assignServiceRequest(selectedRow.id, targetStaffId);
-      }
-      await adminApi.updateServiceRequestStatus(selectedRow.id, targetStatus, reason || undefined);
-      if (scheduleStart && scheduleEnd) {
-        await adminApi.scheduleServiceRequest(selectedRow.id, {
-          startAt: new Date(scheduleStart).toISOString(),
-          endAt: new Date(scheduleEnd).toISOString(),
-          staffId: targetStaffId === "" ? undefined : targetStaffId,
-          locationSummary: selectedRow.region || undefined,
-        });
-      }
+      const changed = scheduleStart !== toDateTimeInput(selectedRow.scheduledStart)
+        || scheduleEnd !== toDateTimeInput(selectedRow.scheduledEnd);
+      if (changed && (!scheduleStart || !scheduleEnd)) throw new Error("시작과 종료 시간을 함께 입력해 주세요.");
+      const status = changed && ["received", "needs_info", "waiting_schedule"].includes(targetStatus)
+        ? "scheduled" : targetStatus;
+      await adminApi.processOpsRequest(selectedRow.id, {
+        status, reason: reason || undefined, staff_id: targetStaffId === "" ? undefined : targetStaffId,
+        schedule: changed ? {
+          start_at: new Date(scheduleStart).toISOString(), end_at: new Date(scheduleEnd).toISOString(),
+        } : undefined,
+      });
       await Promise.all([rowsQuery.refetch(), queuesQuery.refetch()]);
       setActionMessage("요청 처리 내용을 저장했습니다.");
     } catch (e) {
@@ -220,7 +239,7 @@ export function AdminOpsConsolePage() {
     setTargetStatus(row.status);
     setReason("");
     setScheduleStart(toDateTimeInput(row.scheduledStart));
-    setScheduleEnd("");
+    setScheduleEnd(toDateTimeInput(row.scheduledEnd));
   };
 
   return (
@@ -267,7 +286,7 @@ export function AdminOpsConsolePage() {
         <span className="text-xs text-gray-500">{rows.length}건</span>
       </div>
 
-      {selectedCount > 0 && (
+      {canUpdate && selectedCount > 0 && (
         <div className="bg-[#1F6B78] rounded-xl px-4 py-2 text-white text-xs flex flex-wrap items-center gap-2">
           <span style={{ fontWeight: 700 }}>{selectedCount}건 선택</span>
           <select
@@ -303,15 +322,16 @@ export function AdminOpsConsolePage() {
                   <thead className="bg-[#F8F9FA]">
                     <tr>
                       <th className="w-10 p-3">
-                        <input
+                        {canUpdate && <input
                           type="checkbox"
-                          checked={rows.length > 0 && selectedCount === rows.length}
+                          checked={bulkRows.length > 0 && bulkRows.every((row) => selectedIds.has(row.id))}
+                        disabled={!bulkRows.length}
                           onChange={(e) => {
                             if (!e.target.checked) setSelectedIds(new Set());
-                            else setSelectedIds(new Set(rows.map((row) => row.id)));
+                            else setSelectedIds(new Set(bulkRows.map((row) => row.id)));
                           }}
                           className="accent-[#1F6B78]"
-                        />
+                        />}
                       </th>
                       <th className="px-3 py-3 text-left text-xs text-gray-400">요청</th>
                       <th className="px-3 py-3 text-left text-xs text-gray-400">서비스</th>
@@ -329,16 +349,17 @@ export function AdminOpsConsolePage() {
                         className={`border-t border-gray-50 cursor-pointer ${selectedRowId === row.id ? "bg-[#1F6B78]/5" : "hover:bg-[#F8F9FA]/50"}`}
                       >
                         <td className="w-10 p-3" onClick={(e) => e.stopPropagation()}>
-                          <input
+                          {canUpdate && <input
                             type="checkbox"
                             checked={selectedIds.has(row.id)}
+                          disabled={Boolean(row.category)}
                             onChange={() => toggleSelect(row.id)}
                             className="accent-[#1F6B78]"
-                          />
+                          />}
                         </td>
                         <td className="px-3 py-3">
                           <p className="text-[#111827]" style={{ fontWeight: 600 }}>{row.name}</p>
-                          <p className="text-xs text-gray-400">{row.requestNo} · {row.phone}</p>
+                          <p className="text-xs text-gray-400">{row.requestNo}{row.phone ? ` · ${row.phone}` : ""}</p>
                         </td>
                         <td className="px-3 py-3 text-gray-600">{row.serviceTitle}</td>
                         <td className="px-3 py-3 text-gray-500 hidden lg:table-cell">{toDateText(row.preferredDate)}</td>
@@ -365,8 +386,10 @@ export function AdminOpsConsolePage() {
                 <p className="text-xs text-gray-400">{selectedRow.requestNo} · {selectedRow.serviceTitle}</p>
               </div>
 
-              <DetailTabs
-                tabs={["요청 정보", "처리"]}
+              {selectedRow.category && <Link to={serviceDispatchPath(selectedRow.category, selectedRow.id)}
+            className="inline-flex rounded-lg bg-[#1F6B78] px-3 py-2 text-sm font-semibold text-white">유형별 배정 화면 열기</Link>}
+          <DetailTabs
+                tabs={selectedRow.category || !canUpdate ? ["요청 정보"] : ["요청 정보", "처리"]}
                 active={detailTab}
                 onChange={setDetailTab}
               />
@@ -374,7 +397,8 @@ export function AdminOpsConsolePage() {
               {detailTab === "요청 정보" && (
                 <div className="space-y-3">
                   <DetailField label="연락처">
-                    <p className="text-sm text-gray-600">{selectedRow.phone}</p>
+                    <p className="text-sm text-gray-600">{(privateContact?.id === selectedRow.id ? privateContact.phone : selectedRow.phone) || "—"}</p>
+                    {contactError && <p role="alert" className="text-sm text-red-700">{contactError}</p>}
                   </DetailField>
                   <DetailField label="지역">
                     <p className="text-sm text-gray-600">{selectedRow.region || "-"}</p>
@@ -385,7 +409,7 @@ export function AdminOpsConsolePage() {
                 </div>
               )}
 
-              {detailTab === "처리" && (
+              {canUpdate && detailTab === "처리" && (
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs text-gray-500 mb-1">담당자</label>

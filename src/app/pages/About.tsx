@@ -200,7 +200,7 @@ export function AboutPage() {
   return (
     <div className="contents">
       {/* ── Hero ── */}
-      <section className="relative py-28 md:py-36 overflow-hidden">
+      <section className="subpage-hero-height relative overflow-hidden">
         <div className="absolute inset-0">
           <ImageWithFallback src={IMG_HERO} alt="조합 소개" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0D1F1C]/90 via-[#1F4B43]/65 to-transparent" />

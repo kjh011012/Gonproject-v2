@@ -1,10 +1,11 @@
+import menuCatalog from "../../../../backend/admin_menu.json";
 import { useEffect, useRef, useState, createContext, useContext } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import {
   LayoutDashboard, Users, UserPlus, Ban, Wallet,
-  ClipboardList, CalendarDays, Layers, BookOpen, UserCog,
+  ClipboardList, CalendarDays, Layers, BookOpen, UserCog, HeartHandshake, Stethoscope, Activity, Building2,
   Megaphone, PartyPopper, Newspaper, ImageIcon, Images,
-  MessageSquare, FileText, HelpCircle,
+  Coins, UserMinus, HelpCircle,
   BarChart3, Download,
   Settings, Shield, Bell, ScrollText, Trash2, EyeOff,
   ChevronLeft, ChevronDown, ChevronRight, LogOut, Menu, Search, Plus, X, Eye
@@ -34,78 +35,27 @@ interface NavGroup {
   items: { label: string; path: string; icon: any; badge?: number }[];
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    label: "메인",
-    items: [
-      { label: "대시보드", path: "/admin", icon: LayoutDashboard },
-    ],
-  },
-  {
-    label: "조합원",
-    items: [
-      { label: "조합원 리스트", path: "/admin/members", icon: Users },
-      { label: "가입 승인 대기", path: "/admin/applications", icon: UserPlus, badge: 3 },
-      { label: "블랙리스트/탈퇴", path: "/admin/blacklist", icon: Ban },
-      { label: "출자금/입금 원장", path: "/admin/transactions", icon: Wallet },
-    ],
-  },
-  {
-    label: "서비스",
-    items: [
-      { label: "서비스 인박스", path: "/admin/services", icon: ClipboardList, badge: 8 },
-      { label: "서비스 캘린더", path: "/admin/calendar", icon: CalendarDays },
-      { label: "운영 콘솔(500+)", path: "/admin/ops-console", icon: Layers },
-      { label: "서비스 카탈로그", path: "/admin/catalog", icon: BookOpen },
-      { label: "담당자/용량", path: "/admin/staff", icon: UserCog },
-    ],
-  },
-  {
-    label: "콘텐츠",
-    items: [
-      { label: "공지사항", path: "/admin/notices", icon: Megaphone },
-      { label: "건강모임/행사", path: "/admin/events", icon: PartyPopper },
-      { label: "언론/자료", path: "/admin/media-docs", icon: Newspaper },
-      { label: "우리 조합 이야기", path: "/admin/coop-stories", icon: Newspaper },
-      { label: "사진/후기", path: "/admin/photos", icon: ImageIcon },
-      { label: "미디어 라이브러리", path: "/admin/media-lib", icon: Images },
-    ],
-  },
-  {
-    label: "문의/CS",
-    items: [
-      { label: "문의 인박스", path: "/admin/inquiries", icon: MessageSquare, badge: 5 },
-      { label: "답변 템플릿", path: "/admin/templates", icon: FileText },
-      { label: "FAQ 관리", path: "/admin/faq", icon: HelpCircle },
-    ],
-  },
-  {
-    label: "리포트",
-    items: [
-      { label: "운영 리포트", path: "/admin/reports", icon: BarChart3 },
-      { label: "데이터 내보내기", path: "/admin/export", icon: Download },
-    ],
-  },
-  {
-    label: "설정",
-    items: [
-      { label: "운영 설정", path: "/admin/settings", icon: Settings },
-      { label: "숨김 페이지", path: "/admin/hidden-pages", icon: EyeOff },
-      { label: "계정/권한", path: "/admin/roles", icon: Shield },
-      { label: "알림 설정", path: "/admin/notifications", icon: Bell },
-      { label: "감사 로그", path: "/admin/audit", icon: ScrollText },
-      { label: "휴지통/복구", path: "/admin/trash", icon: Trash2 },
-    ],
-  },
-];
+const MENU_ICONS = { Activity, Ban, BarChart3, Bell, BookOpen, Building2, CalendarDays, ClipboardList, Coins, Download, EyeOff, HeartHandshake, HelpCircle, ImageIcon, Images, Layers, LayoutDashboard, Megaphone, Newspaper, PartyPopper, ScrollText, Settings, Shield, Stethoscope, Trash2, UserCog, UserMinus, UserPlus, Users, Wallet } as const;
+const NAV_GROUPS: NavGroup[] = menuCatalog.map((group) => ({
+  ...group,
+  items: group.items.map((item) => ({ ...item, icon: MENU_ICONS[item.icon as keyof typeof MENU_ICONS] })),
+}));
 
 const QUICK_ACTIONS = [
-  { label: "조합원 등록", icon: UserPlus, path: "/admin/members" },
+  { label: "가입 신청", icon: UserPlus, path: "/admin/applications" },
   { label: "공지 작성", icon: Megaphone, path: "/admin/notices" },
-  { label: "문의 답변", icon: MessageSquare, path: "/admin/inquiries" },
 ];
 
-export function AdminLayout() {
+const MenuActionContext = createContext<Record<string, string[]> | undefined>(undefined);
+export function useAdminAction(menu: string, action: string) {
+  const permissions = useContext(MenuActionContext);
+  return permissions === undefined || (permissions[menu]?.includes(action) ?? false);
+}
+
+export function AdminLayout({ menuActions }: { menuActions?: Record<string, string[]> }) {
+  const visibleGroups = menuActions === undefined ? NAV_GROUPS : NAV_GROUPS.map((group) => ({
+    ...group, items: group.items.filter((item) => menuActions[item.path]?.includes("read")),
+  })).filter((group) => group.items.length);
   const SIDEBAR_SCROLL_KEY = "gondolbom-admin-sidebar-scroll";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -177,8 +127,8 @@ export function AdminLayout() {
   };
 
   const isActive = (path: string) => {
-    if (path === "/admin") return location.pathname === "/admin";
-    return location.pathname.startsWith(path);
+    if (path === "/admin" || path === "/admin/services") return location.pathname === path;
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   const currentTitle = () => {
@@ -235,7 +185,7 @@ export function AdminLayout() {
         onScroll={(e) => persistSidebarScroll(e.currentTarget.scrollTop)}
         className="flex-1 py-2 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#CBD5E1_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-gray-400"
       >
-        {NAV_GROUPS.map((group) => {
+        {visibleGroups.map((group) => {
           const expanded = expandedGroups.has(group.label);
           return (
             <div key={group.label} className="mb-1">
@@ -393,7 +343,7 @@ export function AdminLayout() {
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setQuickOpen(false)} />
                     <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 z-50 py-2">
-                      {QUICK_ACTIONS.map((a) => (
+                      {QUICK_ACTIONS.filter((a) => !menuActions || menuActions[a.path]?.includes("read")).map((a) => (
                         <Link
                           key={a.label}
                           to={a.path}
@@ -455,7 +405,7 @@ export function AdminLayout() {
 
           {/* Content */}
           <main className={`flex-1 overflow-y-auto p-4 lg:p-6 ${isLarge ? "text-[16px]" : ""}`}>
-            <Outlet />
+            <MenuActionContext.Provider value={menuActions}><Outlet /></MenuActionContext.Provider>
             <Toaster />
           </main>
         </div>

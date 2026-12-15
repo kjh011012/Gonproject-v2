@@ -6,7 +6,6 @@ import {
 } from "lucide-react";
 import { PostViews } from "../components/PostViews";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
-import { useSeniorMode } from "../components/SeniorModeContext";
 import { usePostView, usePublicPost } from "../hooks/public/usePosts";
 import { mediaUrl, postDate, postImage } from "../lib/api/posts";
 import type { Board, Post } from "../lib/api/posts";
@@ -35,6 +34,7 @@ function ArticleLayout({
   imageAlt,
   imageLink,
   precedingImage,
+  additionalCovers,
   youtubeId,
   youtubeUrl,
   verticalVideo = false,
@@ -53,6 +53,7 @@ function ArticleLayout({
   imageAlt: string;
   imageLink?: string;
   precedingImage?: { src: string; alt: string };
+  additionalCovers?: string[];
   youtubeId?: string;
   youtubeUrl?: string;
   verticalVideo?: boolean;
@@ -178,6 +179,10 @@ function ArticleLayout({
               ) : articleImage}
             </div>}
 
+            {additionalCovers?.map((src, index) => (
+              <ImageWithFallback key={src} src={src} alt={`${title} 커버 이미지 ${index + 1}`} loading="lazy" className="mb-6 w-full rounded-xl" />
+            ))}
+
             {/* ── Body ── */}
             <div className="text-[#4A5553] leading-[1.95] space-y-6 text-[15px] md:text-base">
               {children}
@@ -245,7 +250,6 @@ const PUBLIC_BOARD = {
 
 function PublishedDetail({ id, type }: { id: number; type: keyof typeof PUBLIC_BOARD }) {
   const { board, backTo, label } = PUBLIC_BOARD[type];
-  const { isSenior } = useSeniorMode();
   const query = usePublicPost(board, id);
   const post = query.data;
   const views = usePostView(board, post);
@@ -256,23 +260,25 @@ function PublishedDetail({ id, type }: { id: number; type: keyof typeof PUBLIC_B
   </div>;
   if (!post) return <p role="status" className="p-8 text-center text-[#7A8584]">게시물을 불러오는 중…</p>;
 
-  return <PublishedPostArticle post={post} type={type} isSenior={isSenior} views={views} />;
+  return <PublishedPostArticle post={post} type={type} views={views} />;
 }
 
-export function PublishedPostArticle({ post, type, isSenior, views, adminMedia = false }: {
+export function PublishedPostArticle({ post, type, views, adminMedia = false }: {
   post: Post;
   type: keyof typeof PUBLIC_BOARD;
-  isSenior: boolean;
   views?: number;
   adminMedia?: boolean;
 }) {
   const { board, backTo, label } = PUBLIC_BOARD[type];
   const media = postImage(post, adminMedia);
-  const extra = post.extraImage ? mediaUrl(post.extraImage, adminMedia) : undefined;
+  const bodyImages = post.bodyImages ?? (post.extraImage ? [post.extraImage] : []);
+  const extra = bodyImages[0] ? mediaUrl(bodyImages[0], adminMedia) : undefined;
   const posterNotice = board === "notices" && [11, 12].includes(post.id);
   const video = post.kind === "video" && post.videoId;
   const date = postDate(post);
-  const body = (isSenior && post.contentSenior) || post.contentNormal || post.summaryNormal;
+  const body = post.contentNormal || post.summaryNormal;
+  const additionalCovers = post.coverImages?.slice(video && !(posterNotice && extra) ? 0 : 1)
+    .map((id) => mediaUrl(id, adminMedia));
   const mediaLabel = post.kind === "video" ? "영상" : "일반";
   return (
     <ArticleLayout
@@ -294,6 +300,7 @@ export function PublishedPostArticle({ post, type, isSenior, views, adminMedia =
       imageAlt={posterNotice && extra ? "공고문" : post.title}
       imageLink={posterNotice ? extra : undefined}
       precedingImage={posterNotice && extra && media ? { src: media, alt: post.title } : undefined}
+      additionalCovers={additionalCovers}
       containImage={posterNotice}
       youtubeId={video || undefined}
       youtubeUrl={video ? `https://www.youtube.com/watch?v=${post.videoId}` : undefined}
@@ -301,8 +308,10 @@ export function PublishedPostArticle({ post, type, isSenior, views, adminMedia =
       attachment={post.attachmentUpload ? { url: mediaUrl(post.attachmentUpload, adminMedia), label: post.id === 12 && board === "notices" ? "위임장 내려받기" : "첨부파일 내려받기" } : undefined}
       footer={<PrevNextNav prev={post.prev ?? null} next={post.next ?? null} basePath={`/community/${type}`} />}
     >
-      <p className="whitespace-pre-wrap break-words">{body}</p>
-      {!posterNotice && extra && <ImageWithFallback src={extra} alt={post.title} className="rounded-xl w-full h-auto" />}
+      {body && <p className="whitespace-pre-wrap break-words">{body}</p>}
+      {bodyImages.slice(posterNotice ? 1 : 0).map((id, index) => (
+        <ImageWithFallback key={id} src={mediaUrl(id, adminMedia)} alt={`${post.title} 본문 이미지 ${index + 1}`} loading="lazy" className="rounded-xl w-full h-auto" />
+      ))}
       {post.externalUrl && <p><a href={post.externalUrl} target="_blank" rel="noreferrer" className="underline text-[#1F4B43]">원문 보기</a></p>}
     </ArticleLayout>
   );

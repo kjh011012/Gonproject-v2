@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { LocalMemberAccount } from "../components/LocalMemberAccount";
+import { AdminEnrollment } from "../components/admin/AdminEnrollment";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { adminSession } from "../lib/api/posts";
+import { ApiError } from "../lib/api/client";
 import { Eye, EyeOff } from "lucide-react";
 
 export function LoginPage() {
@@ -8,11 +11,20 @@ export function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [needsOtp, setNeedsOtp] = useState(false);
+  const [showEnrollment, setShowEnrollment] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
+  const [registrationToken] = useState(() => params.get("enroll") || undefined);
   const isAdmin = params.get("admin") === "1";
   const isLogin = isAdmin || memberLogin;
+  useEffect(() => {
+    if (isAdmin && registrationToken) {
+      setShowEnrollment(true);
+      if (params.has("enroll")) navigate("/login?admin=1", { replace: true });
+    }
+  }, [isAdmin, registrationToken, params, navigate]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,11 +37,12 @@ export function LoginPage() {
     setError("");
     const form = new FormData(e.currentTarget);
     try {
-      await adminSession.login(String(form.get("email")), String(form.get("password")));
+      await adminSession.login(String(form.get("email")), String(form.get("password")), String(form.get("otp") || "") || undefined);
       const from = location.state?.from;
       navigate(typeof from === "string" && /^\/admin(?:[/?]|$)/.test(from) ? from : "/admin", { replace: true });
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "로그인할 수 없습니다.");
+      if (failure instanceof ApiError && failure.status === 428) setNeedsOtp(true);
+      else setError(failure instanceof Error ? failure.message : "로그인할 수 없습니다.");
     } finally {
       setBusy(false);
     }
@@ -51,7 +64,7 @@ export function LoginPage() {
         </div>
 
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-[#D6CCBC]/30">
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {isAdmin && showEnrollment ? <AdminEnrollment tokenFromLink={registrationToken} onClose={() => setShowEnrollment(false)} /> : <form onSubmit={handleSubmit} className="space-y-5">
             {!isLogin && (
               <div>
                 <label className="block text-sm text-[#1F2623] mb-1.5" style={{ fontWeight: 600 }}>이름</label>
@@ -66,12 +79,13 @@ export function LoginPage() {
             <div>
               <label className="block text-sm text-[#1F2623] mb-1.5" style={{ fontWeight: 600 }} htmlFor="login-email">이메일</label>
               <input
-                id="login-email" name="email" autoComplete="username" type="email"
+                id="login-email" name="email" autoComplete="username" type={isAdmin ? "text" : "email"} onChange={() => setNeedsOtp(false)}
                 placeholder="example@email.com"
                 className="w-full px-4 py-3 rounded-xl bg-[#F7F2E8] border border-[#D6CCBC]/40 text-sm focus:outline-none focus:ring-2 focus:ring-[#1F4B43]/30 focus:border-[#1F4B43]"
                 required
               />
             </div>
+
             <div>
               <label className="block text-sm text-[#1F2623] mb-1.5" style={{ fontWeight: 600 }} htmlFor="login-password">비밀번호</label>
               <div className="relative">
@@ -87,6 +101,14 @@ export function LoginPage() {
                 </button>
               </div>
             </div>
+
+            {isAdmin && needsOtp && <div>
+              <label htmlFor="login-otp" className="mb-1.5 block text-sm font-semibold text-[#1F2623]">인증 앱 코드</label>
+              <input id="login-otp" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code"
+                pattern="[0-9]{6}" maxLength={6} required autoFocus
+                className="w-full rounded-xl border border-[#D6CCBC]/40 bg-[#F7F2E8] px-4 py-3 text-sm focus:ring-2 focus:ring-[#1F4B43]/30" />
+              <p className="mt-1.5 text-sm text-[#496359]">Google Authenticator에 표시된 6자리 코드를 입력하세요.</p>
+            </div>}
 
             {isLogin && !isAdmin && (
               <div className="flex items-center justify-between text-sm">
@@ -107,9 +129,12 @@ export function LoginPage() {
               className="w-full px-6 py-3.5 rounded-xl bg-[#1F4B43] text-white hover:bg-[#2A6359] transition-colors cursor-pointer"
               style={{ fontWeight: 600 }}
             >
-              {busy ? "로그인 중…" : isLogin ? "로그인" : "가입하기"}
+              {busy ? "로그인 중…" : isAdmin && needsOtp ? "인증하고 로그인" : isLogin ? "로그인" : "가입하기"}
             </button>
-          </form>
+            {isAdmin && <button type="button" onClick={() => setShowEnrollment(true)} className="text-sm font-semibold text-[#1F4B43]">
+              등록·복구 코드 사용
+            </button>}
+          </form>}
 
           {!isAdmin && <div className="mt-6 text-center text-sm text-[#7A8584]">
             {isLogin ? "아직 계정이 없으신가요?" : "이미 계정이 있으신가요?"}
@@ -122,6 +147,7 @@ export function LoginPage() {
             </button>
           </div>}
         </div>
+        {!isAdmin && <LocalMemberAccount />}
       </div>
     </div>
   );

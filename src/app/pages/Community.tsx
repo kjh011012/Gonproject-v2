@@ -9,6 +9,11 @@ import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { mediaUrl, postDate, postImage, type Post, type PostSearchField } from "../lib/api/posts";
 import { PublicPostFeedback, PublicPostPagination, usePublicPosts } from "../hooks/public/usePosts";
 import { ArticlePreview } from "../components/ArticlePreview";
+import noticesHero from "../../assets/community/notices-hero.webp";
+import pressHero from "../../assets/community/press-hero.webp";
+import groupsHero from "../../assets/community/groups-hero.webp";
+import activitiesHero from "../../assets/community/activities-hero.webp";
+import coopHero from "../../assets/community/coop-hero.webp";
 
 /* ─── Tab definitions ─── */
 const TABS = [
@@ -19,6 +24,14 @@ const TABS = [
   { key: "coop", label: "지금 우리 조합은", path: "/community/resources" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
+
+const TAB_HEROES = {
+  notices: { title: "공지사항", subtitle: "조합의 주요 안내와 소식을 전합니다", image: noticesHero },
+  press: { title: "언론보도", subtitle: "외부 언론에 소개된 우리 조합 이야기", image: pressHero },
+  groups: { title: "소모임", subtitle: "조합의 소모임과 참여 안내", image: groupsHero },
+  health: { title: "우리의 활동", subtitle: "조합이 지역 주민과 함께한 건강활동과 모임을 소개합니다", image: activitiesHero },
+  coop: { title: "지금 우리조합은", subtitle: "조합의 운영 현황과 소식", image: coopHero },
+} satisfies Record<TabKey, { title: string; subtitle: string; image: string }>;
 
 /* ═══════════════════════════════════════════════
    TAB CONTENT COMPONENTS
@@ -36,7 +49,7 @@ function HealthActivityCards({ items, isSenior }: { items: Post[]; isSenior: boo
       {items.map((post) => {
         const image = postImage(post);
         const isVideo = post.kind === "video";
-        const summary = (isSenior && post.summarySenior) || post.summaryNormal;
+        const summary = post.summaryNormal;
         const date = post.eventDate || postDate(post);
         const status = post.recruitStatus === "안내만" ? "" : post.recruitStatus;
 
@@ -218,7 +231,7 @@ function CommunityBoardTab({ type, isSenior }: { type: keyof typeof COMMUNITY_BO
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                         {post.isPinned && <span className="rounded bg-[#E6EEE3] px-1.5 py-0.5 text-xs font-semibold text-[#34574B]">공지</span>}
                         {type === "notices" && post.id === 12 ? (
-                          <ArticlePreview title={post.title} body={<p>{isSenior ? post.summarySenior || post.summaryNormal : post.summaryNormal}</p>}>
+                          <ArticlePreview title={post.title} body={<p>{post.summaryNormal}</p>}>
                             {title}
                           </ArticlePreview>
                         ) : title}
@@ -260,12 +273,12 @@ function CommunityBoardTab({ type, isSenior }: { type: keyof typeof COMMUNITY_BO
 }
 
 /* ─── 조합 탭 (신문 스타일) ─── */
-function CoopTab({ isSenior }: { isSenior: boolean }) {
+function CoopTab() {
   const [page, setPage] = useState(1);
   const query = usePublicPosts("coop-stories", { page, pageSize: 5 });
   const [featured, ...rest] = query.items;
   const featuredImage = featured && postImage(featured);
-  const featuredSummary = featured && ((isSenior && featured.summarySenior) || featured.summaryNormal);
+  const featuredSummary = featured?.summaryNormal;
 
   return (
     <div>
@@ -338,7 +351,7 @@ function CoopTab({ isSenior }: { isSenior: boolean }) {
                 {a.title}
               </h4>
               <p className="text-[#666] text-xs leading-relaxed line-clamp-3 mb-3">
-                {(isSenior && a.summarySenior) || a.summaryNormal}
+                {a.summaryNormal}
               </p>
               <div className="flex items-center gap-2 text-[10px] text-[#999]">
                 <span style={{ fontWeight: 600 }}>{a.authorName ?? (a.source.trim() || "관리자")}</span>
@@ -375,24 +388,19 @@ export function CommunityPage() {
   const path = location.pathname.replace(/\/+$/, "");
   const activeTab = TABS.find((tab) => tab.path === path)?.key ?? "health";
 
-  const TAB_TITLES: Record<TabKey, { title: string; subtitle: string }> = {
-    notices: { title: "공지사항", subtitle: "조합의 주요 안내와 소식을 전합니다" },
-    press: { title: "언론보도", subtitle: "외부 언론에 소개된 우리 조합 이야기" },
-    health: { title: "우리의 활동", subtitle: "조합이 지역 주민과 함께한 건강활동과 모임을 소개합니다" },
-    groups: { title: "소모임", subtitle: "조합의 소모임과 참여 안내" },
-    coop: { title: "지금 우리조합은", subtitle: "조합의 운영 현황과 소식" },
-  };
+  const hero = TAB_HEROES[activeTab];
 
   return (
     <div className="contents">
       {/* Hero */}
-      <section className="bg-[#1F4B43] py-16 md:py-24 pb-28 md:pb-32" style={{ padding: undefined }}>
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6">
-          
+      <section className="subpage-hero-height relative isolate flex items-center overflow-hidden bg-[#1F4B43] pb-12">
+        <img src={hero.image} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#10241D]/65" />
+        <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-6">
           <h1 className="text-white text-[28px] md:text-[36px] mb-3 text-center" style={{ fontWeight: 700 }}>
-            {TAB_TITLES[activeTab].title}
+            {hero.title}
           </h1>
-          <p className="text-white/50 text-center">{TAB_TITLES[activeTab].subtitle}</p>
+          <p className="text-white/90 text-center">{hero.subtitle}</p>
         </div>
       </section>
 
@@ -507,7 +515,7 @@ export function CommunityPage() {
               {(activeTab === "notices" || activeTab === "press" || activeTab === "health") && (
                 <CommunityBoardTab type={activeTab} isSenior={isSenior} />
               )}
-              {activeTab === "coop" && <CoopTab isSenior={isSenior} />}
+              {activeTab === "coop" && <CoopTab />}
               {activeTab === "groups" && <GroupsTab />}
             </motion.div>
           </AnimatePresence>

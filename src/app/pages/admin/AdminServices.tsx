@@ -1,5 +1,11 @@
-import { API_BASE_URL } from "../../lib/api/client";
-import { useMemo, useState } from "react";
+import { Link } from "react-router";
+import { serviceDispatchPath } from "../../lib/api/serviceDispatch";
+import { AdminModal } from "../../components/admin/AdminModal";
+import { ServiceDepartmentSelect } from "../../components/admin/ServiceDepartmentSelect";
+import { useAdminAction } from "../../components/layouts/AdminLayout";
+import { adminApi } from "../../lib/api/admin";
+import { PHASE1_API_BASE_URL } from "../../lib/api/client";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   CalendarDays,
@@ -32,6 +38,7 @@ type ServiceRequestItem = {
   applicantName: string;
   applicantPhone: string;
   serviceTitle: string;
+  category: string | null;
   requestedDate: string | null;
   requestedTimeSlot: string | null;
   region: string | null;
@@ -56,6 +63,7 @@ const STATUS_OPTIONS = [
   { value: "received", label: "접수" },
   { value: "needs_info", label: "추가정보" },
   { value: "waiting_schedule", label: "일정대기" },
+  { value: "awaiting_acceptance", label: "수락 대기" },
   { value: "scheduled", label: "일정확정" },
   { value: "in_progress", label: "진행중" },
   { value: "completed", label: "완료" },
@@ -105,6 +113,10 @@ function toInputDateTime(value: string | null | undefined) {
 }
 
 export function AdminServices() {
+  const canCreate = useAdminAction("/admin/services", "create");
+  const canReadDetail = useAdminAction("/admin/services", "detail");
+  const canUpdate = useAdminAction("/admin/services", "update");
+  const canDownload = useAdminAction("/admin/export", "download");
   const [view, setView] = useState<ViewOption>("list");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -121,6 +133,31 @@ export function AdminServices() {
   const [scheduleEnd, setScheduleEnd] = useState("");
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [intakeError, setIntakeError] = useState("");
+
+  async function registerRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const draft = Object.fromEntries(new FormData(event.currentTarget));
+    setSaving(true);
+    setIntakeError("");
+    try {
+      await adminApi.createServiceRequest({
+        ...draft, requested_date: draft.requested_date || null, region: draft.region || null,
+        requested_time_slot: draft.requested_time_slot || null, department_id: Number(draft.department_id) || null,
+      });
+      setSearch("");
+      setStatusFilter("");
+      setPriorityFilter("");
+      await requestQuery.refetch();
+      setIntakeOpen(false);
+      setActionMessage("서비스 요청을 접수했습니다.");
+    } catch (failure) {
+      setIntakeError((failure as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const requestQuery = useServiceRequestsQuery({
     page: 1,
@@ -149,6 +186,20 @@ export function AdminServices() {
   }, [staff]);
 
   const selectedRow = selectedId == null ? null : rows.find((row) => row.id === selectedId) ?? null;
+  const [selectedDetails, setSelectedDetails] = useState<ServiceRequestItem>();
+  const [detailError, setDetailError] = useState("");
+  const privateDetails = import.meta.env.VITE_PHASE1_API_BASE_URL ? selectedDetails : selectedRow;
+  useEffect(() => {
+    setSelectedDetails(undefined);
+    setDetailError("");
+    if (!import.meta.env.VITE_PHASE1_API_BASE_URL || selectedId == null) return;
+    let active = true;
+    adminApi.serviceRequestDetail(selectedId)
+      .then(({ data }) => { if (active) setSelectedDetails(data as ServiceRequestItem); })
+      .catch((error: Error) => { if (active) setDetailError(error.message); });
+    return () => { active = false; };
+  }, [selectedId]);
+  const currentDetails = privateDetails?.id === selectedId ? privateDetails : undefined;
 
   const groupedRows = useMemo(() => {
     const map = new Map<string, ServiceRequestItem[]>();
@@ -171,6 +222,7 @@ export function AdminServices() {
   }, [rows]);
 
   const selectedCount = selectedIds.size;
+  const bulkRows = rows.filter((row) => !row.category);
 
   const refreshAll = async () => {
     await Promise.all([requestQuery.refetch(), staffQuery.refetch()]);
@@ -181,7 +233,7 @@ export function AdminServices() {
       setSelectedIds(new Set());
       return;
     }
-    setSelectedIds(new Set(rows.map((row) => row.id)));
+    setSelectedIds(new Set(bulkRows.map((row) => row.id)));
   };
 
   const toggleSelect = (id: number) => {
@@ -194,6 +246,7 @@ export function AdminServices() {
   };
 
   const onPickDetail = (row: ServiceRequestItem) => {
+    if (!canReadDetail) return;
     setSelectedId(row.id);
     setDetailTab("요청 내용");
     setEditStatus(row.status);
@@ -311,7 +364,11 @@ export function AdminServices() {
   };
 
   const exportCsv = () => {
-    const base = API_BASE_URL;
+    if (import.meta.env.VITE_PHASE1_API_BASE_URL) {
+      window.location.hash = "/admin/export";
+      return;
+    }
+    const base = PHASE1_API_BASE_URL;
     const q = new URLSearchParams();
     if (statusFilter) q.set("status", statusFilter);
     if (search) q.set("search", search);
@@ -339,7 +396,10 @@ export function AdminServices() {
               </button>
             ))}
 
-            <label className="ml-auto flex items-center gap-1.5 text-xs text-gray-500">
+            {canCreate && <button type="button" className="ml-auto rounded-lg bg-[#1F6B78] px-3 py-2 text-xs font-semibold text-white"
+              onClick={() => { setIntakeError(""); setIntakeOpen(true); }}>요청 등록</button>}
+
+            <label className="flex items-center gap-1.5 text-xs text-gray-500">
               <input
                 type="checkbox"
                 checked={unassignedOnly}
@@ -349,12 +409,12 @@ export function AdminServices() {
               미배정만
             </label>
 
-            <button
+            {canDownload && <button
               onClick={exportCsv}
               className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-500 cursor-pointer flex items-center gap-1"
             >
               <Download size={13} /> 엑셀(CSV)
-            </button>
+            </button>}
           </div>
 
           <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
@@ -390,7 +450,7 @@ export function AdminServices() {
           </div>
         </div>
 
-        {selectedCount > 0 && (
+        {canUpdate && selectedCount > 0 && (
           <div className="bg-[#1F6B78] rounded-xl px-4 py-2.5 mb-4 text-white text-xs flex items-center gap-2 flex-wrap">
             <span style={{ fontWeight: 700 }}>{selectedCount}건 선택됨</span>
             <select
@@ -431,12 +491,13 @@ export function AdminServices() {
                 <thead className="bg-[#F8F9FA]">
                   <tr>
                     <th className="w-10 p-3">
-                      <input
+                      {canUpdate && <input
                         type="checkbox"
-                        checked={rows.length > 0 && selectedCount === rows.length}
+                        checked={bulkRows.length > 0 && bulkRows.every((row) => selectedIds.has(row.id))}
+                        disabled={!bulkRows.length}
                         onChange={(e) => selectAll(e.target.checked)}
                         className="accent-[#1F6B78]"
-                      />
+                      />}
                     </th>
                     <th className="px-4 py-3 text-left text-xs text-gray-400">요청</th>
                     <th className="px-4 py-3 text-left text-xs text-gray-400 hidden md:table-cell">서비스</th>
@@ -455,12 +516,13 @@ export function AdminServices() {
                       className={`border-t border-gray-50 cursor-pointer ${selectedId === row.id ? "bg-[#1F6B78]/5" : "hover:bg-[#F8F9FA]/50"}`}
                     >
                       <td className="w-10 p-3" onClick={(e) => e.stopPropagation()}>
-                        <input
+                        {canUpdate && <input
                           type="checkbox"
                           checked={selectedIds.has(row.id)}
+                          disabled={Boolean(row.category)}
                           onChange={() => toggleSelect(row.id)}
                           className="accent-[#1F6B78]"
-                        />
+                        />}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
@@ -553,7 +615,7 @@ export function AdminServices() {
         )}
       </div>
 
-      {selectedRow && (
+      {canReadDetail && selectedRow && (
         <AdminDetailPanel title="서비스 요청 상세" onClose={() => setSelectedId(null)}>
           <div className="flex items-center gap-2 flex-wrap">
             <StatusBadge status={statusLabel(selectedRow.status)} size="md" />
@@ -565,23 +627,27 @@ export function AdminServices() {
 
           <div className="space-y-2 text-sm">
             <div className="flex items-center gap-2"><User size={14} className="text-gray-400" /><span className="text-[#111827]" style={{ fontWeight: 600 }}>{selectedRow.applicantName}</span></div>
-            <div className="text-gray-500">{selectedRow.requestNo} · {selectedRow.applicantPhone}</div>
+            <div className="text-gray-500">{selectedRow.requestNo}{currentDetails?.applicantPhone ? ` · ${currentDetails.applicantPhone}` : ""}</div>
             <div className="text-gray-500">{selectedRow.serviceTitle} · {selectedRow.region || "지역 미지정"}</div>
           </div>
 
+          {selectedRow.category && <Link to={serviceDispatchPath(selectedRow.category, selectedRow.id)}
+            className="inline-flex rounded-lg bg-[#1F6B78] px-3 py-2 text-sm font-semibold text-white">유형별 배정 화면 열기</Link>}
           <DetailTabs
-            tabs={["요청 내용", "상태/배정", "일정 확정"]}
+            tabs={selectedRow.category || !canUpdate ? ["요청 내용"] : ["요청 내용", "상태/배정", "일정 확정"]}
             active={detailTab}
             onChange={setDetailTab}
           />
 
           {detailTab === "요청 내용" && (
             <div className="space-y-3">
+              {detailError && <p role="alert" className="text-sm text-red-700">{detailError}</p>}
+              {!detailError && !currentDetails && <p role="status" className="text-sm text-gray-500">상세 정보를 불러오는 중…</p>}
               <DetailField label="고객 메모">
-                <p className="text-sm text-gray-600 whitespace-pre-wrap">{selectedRow.customerNote || "-"}</p>
+                <p className="text-sm text-gray-600 whitespace-pre-wrap">{currentDetails?.customerNote || "-"}</p>
               </DetailField>
               <DetailField label="내부 메모">
-                <p className="text-sm text-gray-600 whitespace-pre-wrap">{selectedRow.internalNote || "-"}</p>
+                <p className="text-sm text-gray-600 whitespace-pre-wrap">{currentDetails?.internalNote || "-"}</p>
               </DetailField>
               <DetailField label="요청 접수일">
                 <p className="text-sm text-gray-600">{toDateText(selectedRow.createdAt)}</p>
@@ -589,7 +655,7 @@ export function AdminServices() {
             </div>
           )}
 
-          {detailTab === "상태/배정" && (
+          {canUpdate && detailTab === "상태/배정" && (
             <div className="space-y-3">
               <div>
                 <label className="block text-xs text-gray-500 mb-1">상태 변경</label>
@@ -651,7 +717,7 @@ export function AdminServices() {
             </div>
           )}
 
-          {detailTab === "일정 확정" && (
+          {canUpdate && detailTab === "일정 확정" && (
             <div className="space-y-3">
               <DetailField label="현재 일정">
                 <p className="text-sm text-gray-600">{toDateText(selectedRow.scheduledStart)} ~ {toDateText(selectedRow.scheduledEnd)}</p>
@@ -690,6 +756,27 @@ export function AdminServices() {
           </div>
         </AdminDetailPanel>
       )}
+      <AdminModal open={intakeOpen} onClose={() => { if (!saving) setIntakeOpen(false); }} title="서비스 요청 등록" keyboardDialog>
+        <form className="space-y-3 text-sm" onSubmit={registerRequest}>
+          <ServiceDepartmentSelect />
+          <label className="grid gap-1">서비스명<input className="rounded-lg border p-2.5" name="service_title" required maxLength={150} /></label>
+          <label className="grid gap-1">신청인<input className="rounded-lg border p-2.5" name="applicant_name" required maxLength={100} /></label>
+          <label className="grid gap-1">연락처<input className="rounded-lg border p-2.5" name="applicant_phone" type="tel" required maxLength={20} /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1">희망일<input className="min-w-0 rounded-lg border p-2.5" name="requested_date" type="date" /></label>
+            <label className="grid gap-1">희망 시간대<input className="rounded-lg border p-2.5" name="requested_time_slot" maxLength={100} /></label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1">지역<input className="rounded-lg border p-2.5" name="region" maxLength={100} /></label>
+            <label className="grid gap-1">우선순위<select className="rounded-lg border p-2.5" name="priority">
+              {PRIORITY_OPTIONS.filter(({ value }) => value).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+          </div>
+          <label className="grid gap-1">신청 내용<textarea className="rounded-lg border p-2.5" name="customer_note" maxLength={500} rows={3} /></label>
+          {intakeError && <p role="alert" className="text-red-700">{intakeError}</p>}
+          <button className="rounded-lg bg-[#1F6B78] px-4 py-2 font-semibold text-white disabled:opacity-50" disabled={saving}>요청 접수</button>
+        </form>
+      </AdminModal>
     </div>
   );
 }

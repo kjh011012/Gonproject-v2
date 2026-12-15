@@ -27,7 +27,7 @@ export function SubpagePlaceholder({ pagePath }: { pagePath?: string } = {}) {
   return (
     <div className="contents">
       {/* Hero */}
-      <section className="bg-[#1F4B43] h-[210px] md:h-[500px] flex items-center">
+      <section className="subpage-hero-height flex items-center bg-[#1F4B43]">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-6 w-full">
           <div className="flex items-center gap-2 text-sm text-white/50 mb-5">
             <Link to="/" className="hover:text-white/70">홈</Link>

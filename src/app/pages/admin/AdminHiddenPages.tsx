@@ -1,3 +1,4 @@
+import { useAdminAction } from "../../components/layouts/AdminLayout";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLargeMode } from "../../components/layouts/AdminLayout";
@@ -6,6 +7,7 @@ import { PAGE_VISIBILITY_GROUPS, type ManagedPagePath } from "../../data/pageVis
 import { pageVisibilityApi } from "../../lib/api/pageVisibility";
 
 export function AdminHiddenPages() {
+  const canUpdate = useAdminAction("/admin/hidden-pages", "update");
   const { isLarge } = useLargeMode();
   const [visiblePages, setVisiblePages] = useState<ManagedPagePath[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -65,13 +67,13 @@ export function AdminHiddenPages() {
                     <span className={hidden ? "text-gray-600" : "font-medium text-[#1F6B78]"}>
                       {saving === path ? "저장 중…" : hidden ? "숨김" : "공개"}
                     </span>
-                    <Switch
+                    {canUpdate && <Switch
                       aria-label={`${pageLabel} 숨김`}
                       checked={hidden}
                       disabled={saving !== null}
                       className="data-[state=checked]:bg-[#1F6B78]"
                       onCheckedChange={(checked) => void updateVisibility(path, pageLabel, checked)}
-                    />
+                    />}
                   </div>
                 </li>
               );

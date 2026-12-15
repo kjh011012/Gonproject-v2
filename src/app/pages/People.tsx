@@ -372,11 +372,11 @@ export function PeoplePage() {
   return (
     <div className="contents">
       {/* Hero */}
-      <section className="bg-[#1F4B43] pt-16 md:pt-24 pb-36 md:pb-40 relative overflow-visible">
+      <section className="subpage-hero-height relative flex items-center bg-[#1F4B43] pb-10">
         {/* decorative circles */}
         <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full opacity-[0.04] bg-white" />
         <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full opacity-[0.04] bg-white" />
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-6 relative z-10">
+        <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 sm:px-6">
           <div className="flex items-center gap-2 text-sm text-white/50 mb-5">
             <Link to="/" className="hover:text-white/70 transition-colors">홈</Link>
             <ChevronRight size={14} />

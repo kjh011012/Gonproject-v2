@@ -17,11 +17,6 @@ const MY_APPLICATIONS = [
   { id: "SVC-2025-048", service: "건강공동체", title: "건강교실 수강 신청", date: "2025-12-15", status: "완", steps: ["접수확인", "상담중", "배정완료", "일정확정", "진행중", "완료"], currentStep: 5 },
 ];
 
-const MY_INQUIRIES = [
-  { id: "INQ-001", title: "돌봄 서비스 이용 시간 문의", date: "2026-02-20", status: "완료" },
-  { id: "INQ-002", title: "조합원 할인 적용 방법", date: "2026-03-01", status: "처리중" },
-];
-
 export function MyPagePage() {
   const [tab, setTab] = useState("applications");
   const [selectedApp, setSelectedApp] = useState<string | null>(null);
@@ -31,7 +26,7 @@ export function MyPagePage() {
   const TABS = [
     { id: "profile", label: "내 정보", icon: User },
     { id: "applications", label: "신청 내역", icon: ClipboardList },
-    { id: "inquiries", label: "내 문의", icon: MessageSquare },
+    { id: "inquiries", label: "이메일 문의", icon: MessageSquare },
   ];
 
   return (
@@ -179,28 +174,10 @@ export function MyPagePage() {
           )}
 
           {tab === "inquiries" && (
-            <div>
-              <h2 className="text-lg text-[#1F2623] mb-6" style={{ fontWeight: 700 }}>내 문의 내역</h2>
-              <div className="space-y-3">
-                {MY_INQUIRIES.map((inq) => (
-                  <div key={inq.id} className="bg-white rounded-xl p-5 shadow-sm">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className={`px-2.5 py-0.5 rounded-full text-xs ${
-                            inq.status === "완료" ? "bg-green-50 text-green-600" : "bg-amber-50 text-amber-600"
-                          }`} style={{ fontWeight: 600 }}>
-                            {inq.status}
-                          </span>
-                        </div>
-                        <h3 className="text-[#1F2623]" style={{ fontWeight: 600 }}>{inq.title}</h3>
-                        <p className="text-xs text-[#7A8584] mt-1">{inq.id} · {inq.date}</p>
-                      </div>
-                      <ChevronRight size={18} className="text-gray-300" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="space-y-3">
+              <h2 className="text-lg font-bold text-[#1F2623]">이메일 문의</h2>
+              <p className="text-sm text-gray-600">문의와 답변은 이메일에서 확인하실 수 있습니다.</p>
+              <Link to="/inquiries" className="inline-flex min-h-10 items-center rounded-lg bg-[#1F4B43] px-4 text-sm font-semibold text-white">문의하기</Link>
             </div>
           )}
         </div>

@@ -1,0 +1,197 @@
+[
+  {
+    "label": "메인",
+    "items": [
+      {
+        "label": "대시보드",
+        "path": "/admin",
+        "icon": "LayoutDashboard"
+      }
+    ]
+  },
+  {
+    "label": "조합원",
+    "items": [
+      {
+        "label": "조합원 목록",
+        "path": "/admin/members",
+        "icon": "Users"
+      },
+      {
+        "label": "가입 신청",
+        "path": "/admin/applications",
+        "icon": "UserPlus"
+      },
+      {
+        "label": "증좌 요청",
+        "path": "/admin/increases",
+        "icon": "Coins"
+      },
+      {
+        "label": "탈퇴 신청",
+        "path": "/admin/withdrawals",
+        "icon": "UserMinus"
+      },
+      {
+        "label": "블랙리스트",
+        "path": "/admin/blacklist",
+        "icon": "Ban"
+      },
+      {
+        "label": "출자금 관리",
+        "path": "/admin/contributions",
+        "icon": "Wallet"
+      },
+      {
+        "label": "출자금 처리 원장",
+        "path": "/admin/transactions",
+        "icon": "Wallet"
+      }
+    ]
+  },
+  {
+    "label": "서비스",
+    "items": [
+      {
+        "label": "돌봄 운영",
+        "path": "/admin/services/care",
+        "icon": "HeartHandshake"
+      },
+      {
+        "label": "방문진료 운영",
+        "path": "/admin/services/home-visit",
+        "icon": "Stethoscope"
+      },
+      {
+        "label": "방문간호 운영",
+        "path": "/admin/services/home-nursing",
+        "icon": "Activity"
+      },
+      {
+        "label": "의원 내원 운영",
+        "path": "/admin/services/clinic",
+        "icon": "Building2"
+      },
+      {
+        "label": "전체 서비스 인박스",
+        "path": "/admin/services",
+        "icon": "ClipboardList"
+      },
+      {
+        "label": "서비스 캘린더",
+        "path": "/admin/calendar",
+        "icon": "CalendarDays"
+      },
+      {
+        "label": "운영 콘솔",
+        "path": "/admin/ops-console",
+        "icon": "Layers"
+      },
+      {
+        "label": "서비스 카탈로그",
+        "path": "/admin/catalog",
+        "icon": "BookOpen"
+      },
+      {
+        "label": "담당자/용량",
+        "path": "/admin/staff",
+        "icon": "UserCog"
+      }
+    ]
+  },
+  {
+    "label": "콘텐츠",
+    "items": [
+      {
+        "label": "공지사항",
+        "path": "/admin/notices",
+        "icon": "Megaphone"
+      },
+      {
+        "label": "우리의 활동",
+        "path": "/admin/events",
+        "icon": "PartyPopper"
+      },
+      {
+        "label": "언론보도",
+        "path": "/admin/media-docs",
+        "icon": "Newspaper"
+      },
+      {
+        "label": "우리 조합 이야기",
+        "path": "/admin/coop-stories",
+        "icon": "Newspaper"
+      },
+      {
+        "label": "사진/후기",
+        "path": "/admin/photos",
+        "icon": "ImageIcon"
+      },
+      {
+        "label": "미디어 라이브러리",
+        "path": "/admin/media-lib",
+        "icon": "Images"
+      }
+    ]
+  },
+  {
+    "label": "안내",
+    "items": [
+      {
+        "label": "FAQ 관리",
+        "path": "/admin/faq",
+        "icon": "HelpCircle"
+      }
+    ]
+  },
+  {
+    "label": "리포트",
+    "items": [
+      {
+        "label": "운영 리포트",
+        "path": "/admin/reports",
+        "icon": "BarChart3"
+      },
+      {
+        "label": "데이터 내보내기",
+        "path": "/admin/export",
+        "icon": "Download"
+      }
+    ]
+  },
+  {
+    "label": "설정",
+    "items": [
+      {
+        "label": "운영 설정",
+        "path": "/admin/settings",
+        "icon": "Settings"
+      },
+      {
+        "label": "숨김 페이지",
+        "path": "/admin/hidden-pages",
+        "icon": "EyeOff"
+      },
+      {
+        "label": "계정/권한",
+        "path": "/admin/roles",
+        "icon": "Shield"
+      },
+      {
+        "label": "알림 설정",
+        "path": "/admin/notifications",
+        "icon": "Bell"
+      },
+      {
+        "label": "감사 로그",
+        "path": "/admin/audit",
+        "icon": "ScrollText"
+      },
+      {
+        "label": "휴지통/복구",
+        "path": "/admin/trash",
+        "icon": "Trash2"
+      }
+    ]
+  }
+]

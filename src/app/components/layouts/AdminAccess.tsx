@@ -3,11 +3,13 @@ import { Navigate, useLocation } from "react-router";
 import { ADMIN_SESSION_ENDED, ApiError } from "../../lib/api/client";
 import { adminSession } from "../../lib/api/posts";
 import { AdminLayout } from "./AdminLayout";
+import menuCatalog from "../../../../backend/admin_menu.json";
 
 export function AdminAccess() {
   const location = useLocation();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
+  const [menus, setMenus] = useState<Record<string, string[]> | undefined>();
 
   useEffect(() => {
     let active = true;
@@ -21,6 +23,7 @@ export function AdminAccess() {
       try {
         const { data } = await adminSession.me();
         if (active && version === sessionVersion) {
+          setMenus(data.menu_actions);
           setStatus(data.roles.includes("admin") ? "ready" : "denied");
         }
       } catch (error) {
@@ -53,5 +56,24 @@ export function AdminAccess() {
       </div>
     );
   }
-  return status === "ready" ? <AdminLayout /> : <p role="status" className="p-8">로그인 상태 확인 중…</p>;
+  if (status !== "ready") return <p role="status" className="p-8">로그인 상태 확인 중…</p>;
+  if (menus) {
+    const permitted = menuCatalog.flatMap((group) => group.items).map((item) => item.path).filter((path) => menus[path]?.includes("read"));
+    if (!permitted.length) return <div className="grid justify-items-start gap-3 p-8">
+      <p role="alert">부여된 관리자 업무 메뉴가 없습니다.</p>
+      <button className="text-sm font-semibold text-[#1F6B78]" onClick={() => {
+        void adminSession.logout().then(() => setStatus("denied")).catch(() => setStatus("error"));
+      }}>로그아웃</button>
+    </div>;
+    if (!permitted.includes(location.pathname)) {
+      if (location.pathname === "/admin") return <Navigate to={permitted[0]} replace />;
+      return <div className="p-8"><p role="alert">이 메뉴에 접근할 권한이 없습니다.</p>
+        <NavigateToAllowed path={permitted[0]} /></div>;
+    }
+  }
+  return <AdminLayout menuActions={menus} />;
+}
+
+function NavigateToAllowed({ path }: { path: string }) {
+  return <a className="underline" href={`#${path}`}>허용된 업무로 이동</a>;
 }

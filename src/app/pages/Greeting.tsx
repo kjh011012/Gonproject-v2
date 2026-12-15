@@ -41,12 +41,12 @@ export function GreetingPage() {
   return (
     <div className="contents">
       {/* ── Hero ── */}
-      <section className="relative py-28 md:py-36 overflow-hidden">
+      <section className="subpage-hero-height relative flex items-center overflow-hidden">
         <div className="absolute inset-0">
           <ImageWithFallback src={IMG_HERO} alt="인사말" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0D1F1C]/90 via-[#1F4B43]/65 to-transparent" />
         </div>
-        <div className="relative max-w-[1200px] mx-auto px-5 sm:px-6">
+        <div className="relative mx-auto w-full max-w-[1200px] px-5 sm:px-6">
           <div className="flex items-center gap-2 text-sm text-white/40 mb-6">
             <Link to="/" className="hover:text-white/70 transition-colors">홈</Link>
             <ChevronRight size={14} />

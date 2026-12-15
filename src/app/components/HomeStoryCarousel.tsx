@@ -13,9 +13,8 @@ const panels = {
 
 const controlClass = "static size-9 shrink-0 translate-y-0 border-[#D7E2D9] bg-white text-[#315B4F] hover:bg-[#EAF2EB] hover:text-[#173D34] md:size-11";
 
-export function HomeStoryCarousel({ board, isSenior, reduceMotion }: {
+export function HomeStoryCarousel({ board, reduceMotion }: {
   board: keyof typeof panels;
-  isSenior: boolean;
   reduceMotion: boolean | null;
 }) {
   const { title, listPath, detailPath } = panels[board];
@@ -76,7 +75,7 @@ export function HomeStoryCarousel({ board, isSenior, reduceMotion }: {
           {query.items.map((post, index) => {
             const image = postImage(post);
             const date = post.eventDate || postDate(post);
-            const summary = (isSenior && post.summarySenior) || post.summaryNormal;
+            const summary = post.summaryNormal;
             const visible = visibleSlides.length === 0 || visibleSlides.includes(index);
 
             return (

@@ -1,8 +1,9 @@
+import { useAdminAction } from "../../components/layouts/AdminLayout";
 import { useEffect, useMemo, useState } from "react";
 import { Edit2, Eye, Loader2, Plus, Save, Search, Trash2 } from "lucide-react";
 import { Badge, StatusBadge } from "../../components/admin/AdminBadge";
 import { AdminModal } from "../../components/admin/AdminModal";
-import { ServicesPage } from "../Services";
+import { ServiceCatalogView } from "../Services";
 import {
   useCatalogItemsQuery,
   useCatalogSettingsQuery,
@@ -142,6 +143,9 @@ function makeDefaultForm(): CatalogForm {
 }
 
 export function AdminCatalogPage() {
+  const canCreate = useAdminAction("/admin/catalog", "create");
+  const canUpdate = useAdminAction("/admin/catalog", "update");
+  const canDelete = useAdminAction("/admin/catalog", "delete");
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [editorOpen, setEditorOpen] = useState(false);
@@ -329,20 +333,20 @@ export function AdminCatalogPage() {
               고객 서비스 페이지와 동일한 소스로 메인 히어로/카드 4개/디테일 텍스트를 관리합니다.
             </p>
           </div>
-          <button
+          {canCreate && <button
             onClick={openCreate}
             className="px-3.5 py-2 rounded-lg bg-[#1F6B78] text-white text-xs cursor-pointer hover:bg-[#185A65] flex items-center gap-1.5"
             style={{ fontWeight: 600 }}
           >
             <Plus size={14} /> 서비스 항목 추가
-          </button>
+          </button>}
         </div>
       </div>
 
       <div className="bg-white rounded-xl p-4 shadow-sm space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="text-sm text-[#111827]" style={{ fontWeight: 700 }}>메인 히어로</h2>
-          <button
+          {canUpdate && <button
             onClick={() => void handleSaveHero()}
             disabled={saving}
             className="px-3 py-2 rounded-lg bg-[#1F6B78] text-white text-xs disabled:opacity-60 flex items-center gap-1.5"
@@ -350,7 +354,7 @@ export function AdminCatalogPage() {
           >
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             히어로 저장
-          </button>
+          </button>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -490,20 +494,20 @@ export function AdminCatalogPage() {
                   <td className="px-4 py-3"><Badge variant="neutral">{item.sortOrder}</Badge></td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1">
-                      <button
+                      {canUpdate && <button
                         onClick={() => openEdit(item)}
                         className="p-1.5 rounded hover:bg-gray-100 text-gray-500 cursor-pointer"
                         title="수정"
                       >
                         <Edit2 size={14} />
-                      </button>
-                      <button
+                      </button>}
+                      {canDelete && <button
                         onClick={() => void handleDeleteItem(item)}
                         className="p-1.5 rounded hover:bg-red-50 text-red-500 cursor-pointer"
                         title="삭제"
                       >
                         <Trash2 size={14} />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>
@@ -710,7 +714,8 @@ export function AdminCatalogPage() {
       </AdminModal>
 
       <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
-        <ServicesPage />
+        <ServiceCatalogView items={items.filter((item) => item.status === "published")}
+          hero={{ hero_image: heroImage, hero_title: heroTitle, hero_subtitle: heroSubtitle }} />
       </div>
     </div>
   );

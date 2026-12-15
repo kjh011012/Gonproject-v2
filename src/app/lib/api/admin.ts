@@ -1,4 +1,13 @@
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, PHASE1_API_BASE_URL, requestJson } from "./client";
+
+const serviceGet = <T,>(path: string) => requestJson<T>(path, {}, PHASE1_API_BASE_URL);
+const serviceWrite = <T,>(method: string, path: string, body?: unknown) =>
+  requestJson<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }, PHASE1_API_BASE_URL);
+const servicePost = (path: string, data?: unknown) => serviceWrite("POST", path, data);
+const servicePatch = (path: string, data?: unknown) => serviceWrite("PATCH", path, data);
+const servicePut = (path: string, data?: unknown) => serviceWrite("PUT", path, data);
+const serviceDelete = (path: string) => serviceWrite("DELETE", path);
+
 
 type TokenResponse = {
   accessToken?: string;
@@ -68,8 +77,9 @@ export const adminApi = {
     fromDate?: string;
     toDate?: string;
     unassignedOnly?: boolean;
-  }) =>
-    apiGet<any[]>(`/admin/services${toQuery({
+    category?: string;
+  }) => {
+    const filters = {
       page: params?.page,
       page_size: params?.pageSize,
       status: params?.status,
@@ -79,32 +89,38 @@ export const adminApi = {
       from_date: params?.fromDate,
       to_date: params?.toDate,
       unassigned_only: params?.unassignedOnly,
-    })}`),
-  serviceRequestDetail: (requestId: number) => apiGet<any>(`/admin/services/${requestId}`),
-  createServiceRequest: (payload: Record<string, unknown>) => apiPost("/admin/services", payload),
+      category: params?.category,
+    };
+    return import.meta.env.VITE_PHASE1_API_BASE_URL && params?.search?.trim()
+      ? serviceWrite<any[]>("POST", "/admin/services/search", { ...filters, page_size: Math.min(filters.page_size ?? 20, 100) })
+      : serviceGet<any[]>(`/admin/services${toQuery(filters)}`);
+  },
+  serviceRequestDetail: (requestId: number) => serviceGet<any>(`/admin/services/${requestId}`),
+  serviceAccess: () => serviceGet<{ staffId: number | null }>("/admin/services/access"),
+  createServiceRequest: (payload: Record<string, unknown>) => servicePost("/admin/services", payload),
   assignServiceRequest: (requestId: number, staffId: number) =>
-    apiPost(`/admin/services/${requestId}/assign`, { staff_id: staffId }),
+    servicePost(`/admin/services/${requestId}/assign`, { staff_id: staffId }),
   updateServiceRequestStatus: (requestId: number, status: string, reason?: string) =>
-    apiPost(`/admin/services/${requestId}/status`, { status, reason }),
+    servicePost(`/admin/services/${requestId}/status`, { status, reason }),
   scheduleServiceRequest: (
     requestId: number,
     payload: { startAt: string; endAt: string; staffId?: number; locationSummary?: string },
   ) =>
-    apiPost(`/admin/services/${requestId}/schedule`, {
+    servicePost(`/admin/services/${requestId}/schedule`, {
       start_at: payload.startAt,
       end_at: payload.endAt,
       staff_id: payload.staffId,
       location_summary: payload.locationSummary,
     }),
   bulkAssignServiceRequests: (requestIds: number[], staffId: number) =>
-    apiPost("/admin/services/bulk/assign", { request_ids: requestIds, staff_id: staffId }),
+    servicePost("/admin/services/bulk/assign", { request_ids: requestIds, staff_id: staffId }),
   bulkStatusServiceRequests: (requestIds: number[], status: string, reason?: string) =>
-    apiPost("/admin/services/bulk/status", { request_ids: requestIds, status, reason }),
+    servicePost("/admin/services/bulk/status", { request_ids: requestIds, status, reason }),
   bulkScheduleServiceRequests: (
     requestIds: number[],
     payload: { startAt: string; endAt: string; staffId?: number },
   ) =>
-    apiPost("/admin/services/bulk/schedule", {
+    servicePost("/admin/services/bulk/schedule", {
       request_ids: requestIds,
       start_at: payload.startAt,
       end_at: payload.endAt,
@@ -112,7 +128,7 @@ export const adminApi = {
     }),
 
   calendarEvents: (params?: { view?: "day" | "week" | "month" | "staff"; targetDate?: string; staffId?: number }) =>
-    apiGet<any[]>(`/admin/calendar/events${toQuery({
+    serviceGet<any[]>(`/admin/calendar/events${toQuery({
       view: params?.view,
       target_date: params?.targetDate,
       staff_id: params?.staffId,
@@ -121,49 +137,61 @@ export const adminApi = {
     requestId: number,
     payload: { startAt: string; endAt: string; staffId?: number; locationSummary?: string },
   ) =>
-    apiPost(`/admin/calendar/events/${requestId}`, {
+    servicePost(`/admin/calendar/events/${requestId}`, {
       start_at: payload.startAt,
       end_at: payload.endAt,
       staff_id: payload.staffId,
       location_summary: payload.locationSummary,
     }),
 
-  opsQueues: () => apiGet<Record<string, number>>("/admin/ops/queues"),
-  opsRows: (params?: { page?: number; pageSize?: number; search?: string; status?: string }) =>
-    apiGet<any[]>(`/admin/ops/rows${toQuery({
+  processOpsRequest: (id: number, data: unknown) => servicePost(`/admin/ops/rows/${id}/process`, data),
+  opsQueues: () => serviceGet<Record<string, number>>("/admin/ops/queues"),
+  opsRows: (params?: { page?: number; pageSize?: number; search?: string; status?: string }) => {
+    const filters = {
       page: params?.page,
-      page_size: params?.pageSize,
+      page_size: Math.min(params?.pageSize ?? 20, 300),
       search: params?.search,
       status: params?.status,
-    })}`),
+    };
+    return import.meta.env.VITE_PHASE1_API_BASE_URL && params?.search?.trim()
+      ? serviceWrite<any[]>("POST", "/admin/ops/rows/search", { ...filters, page_size: Math.min(filters.page_size, 100) })
+      : serviceGet<any[]>(`/admin/ops/rows${toQuery(filters)}`);
+  },
   opsBulkAssign: (requestIds: number[], staffId: number) =>
-    apiPost("/admin/ops/bulk-assign", { request_ids: requestIds, staff_id: staffId }),
+    servicePost("/admin/ops/bulk-assign", { request_ids: requestIds, staff_id: staffId }),
   opsBulkStatus: (requestIds: number[], status: string, reason?: string) =>
-    apiPost("/admin/ops/bulk-status", { request_ids: requestIds, status, reason }),
+    servicePost("/admin/ops/bulk-status", { request_ids: requestIds, status, reason }),
   opsBulkSchedule: (requestIds: number[], payload: { startAt: string; endAt: string; staffId?: number }) =>
-    apiPost("/admin/ops/bulk-schedule", {
+    servicePost("/admin/ops/bulk-schedule", {
       request_ids: requestIds,
       start_at: payload.startAt,
       end_at: payload.endAt,
       staff_id: payload.staffId,
     }),
 
-  staff: (params?: { page?: number; pageSize?: number; search?: string; activeOnly?: boolean }) =>
-    apiGet<any[]>(`/admin/staff${toQuery({
+  staff: (params?: { page?: number; pageSize?: number; search?: string; activeOnly?: boolean }) => {
+    const filters = {
       page: params?.page,
       page_size: params?.pageSize,
       search: params?.search,
       active_only: params?.activeOnly,
-    })}`),
-  createStaff: (payload: Record<string, unknown>) => apiPost("/admin/staff", payload),
-  updateStaff: (staffId: number, payload: Record<string, unknown>) => apiPatch(`/admin/staff/${staffId}`, payload),
-  staffAvailability: (staffId: number) => apiGet<any[]>(`/admin/staff/${staffId}/availability`),
+    };
+    return import.meta.env.VITE_PHASE1_API_BASE_URL && params?.search?.trim()
+      ? serviceWrite<any[]>("POST", "/admin/staff/search", { ...filters, page_size: Math.min(filters.page_size ?? 20, 100) })
+      : serviceGet<any[]>(`/admin/staff${toQuery(filters)}`);
+  },
+  staffDetail: (staffId: number) => serviceGet<any>(`/admin/staff/${staffId}`),
+  createStaff: (payload: Record<string, unknown>) => servicePost("/admin/staff", payload),
+  updateStaff: (staffId: number, payload: Record<string, unknown>) => servicePatch(`/admin/staff/${staffId}`, payload),
+  staffAvailability: (staffId: number) => serviceGet<any[]>(`/admin/staff/${staffId}/availability`),
   replaceStaffAvailability: (staffId: number, slots: Array<Record<string, unknown>>) =>
-    apiPut(`/admin/staff/${staffId}/availability`, { slots }),
-  staffExceptions: (staffId: number) => apiGet<any[]>(`/admin/staff/${staffId}/exceptions`),
-  addStaffException: (staffId: number, payload: Record<string, unknown>) => apiPost(`/admin/staff/${staffId}/exceptions`, payload),
+    servicePut(`/admin/staff/${staffId}/availability`, { slots }),
+  staffExceptions: (staffId: number) => serviceGet<any[]>(`/admin/staff/${staffId}/exceptions`),
+  removeStaffException: (staffId: number, exceptionId: number) =>
+    serviceDelete(`/admin/staff/${staffId}/exceptions/${exceptionId}`),
+  addStaffException: (staffId: number, payload: Record<string, unknown>) => servicePost(`/admin/staff/${staffId}/exceptions`, payload),
   staffCapacitySummary: (targetDate?: string) =>
-    apiGet<any[]>(`/admin/staff/capacity-summary${toQuery({ target_date: targetDate })}`),
+    serviceGet<any[]>(`/admin/staff/capacity-summary${toQuery({ target_date: targetDate })}`),
 
   inquiries: (params?: { page?: number; pageSize?: number; status?: string; search?: string }) =>
     apiGet<any[]>(`/admin/inquiries${toQuery({
@@ -185,16 +213,16 @@ export const adminApi = {
   updateNotice: (noticeId: number, payload: Record<string, unknown>) => apiPatch(`/admin/notices/${noticeId}`, payload),
 
   catalogItems: (params?: { page?: number; pageSize?: number; status?: string }) =>
-    apiGet<any[]>(`/admin/service-catalog${toQuery({
+    serviceGet<any[]>(`/admin/service-catalog${toQuery({
       page: params?.page,
       page_size: params?.pageSize,
       status: params?.status,
     })}`),
-  catalogSettings: () => apiGet<Record<string, string>>("/admin/service-catalog/settings"),
-  updateCatalogSettings: (payload: Record<string, unknown>) => apiPatch("/admin/service-catalog/settings", payload),
+  catalogSettings: () => serviceGet<Record<string, string>>("/admin/service-catalog/settings"),
+  updateCatalogSettings: (payload: Record<string, unknown>) => servicePatch("/admin/service-catalog/settings", payload),
   saveCatalogItem: (itemId: number | null, payload: Record<string, unknown>) =>
-    itemId == null ? apiPost("/admin/service-catalog", payload) : apiPatch(`/admin/service-catalog/${itemId}`, payload),
-  deleteCatalogItem: (itemId: number) => apiDelete(`/admin/service-catalog/${itemId}`),
+    itemId == null ? servicePost("/admin/service-catalog", payload) : servicePatch(`/admin/service-catalog/${itemId}`, payload),
+  deleteCatalogItem: (itemId: number) => serviceDelete(`/admin/service-catalog/${itemId}`),
 
   faqs: (params?: { page?: number; pageSize?: number; visibleOnly?: boolean }) =>
     apiGet<any[]>(`/admin/faqs${toQuery({
@@ -205,15 +233,15 @@ export const adminApi = {
   saveFaq: (faqId: number | null, payload: Record<string, unknown>) =>
     faqId == null ? apiPost("/admin/faqs", payload) : apiPatch(`/admin/faqs/${faqId}`, payload),
 
-  settings: () => apiGet<any[]>("/admin/settings"),
+  settings: () => serviceGet<any[]>("/admin/settings"),
   updateSetting: (key: string, valueJson: Record<string, unknown>, description?: string) =>
-    apiPatch(`/admin/settings/${key}`, { valueJson, description }),
+    servicePatch(`/admin/settings/${key}`, { valueJson, description }),
 
   auditLogs: (params?: { page?: number; pageSize?: number; entityType?: string; action?: string }) =>
-    apiGet<any[]>(`/admin/audit-logs${toQuery({
+    serviceGet<any[]>(`/admin/audit-logs${toQuery({
       page: params?.page,
-      page_size: params?.pageSize,
-      entity_type: params?.entityType,
+      pageSize: params?.pageSize,
+      entityType: params?.entityType,
       action: params?.action,
     })}`),
 };

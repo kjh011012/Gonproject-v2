@@ -10,9 +10,9 @@ export const POST_STATUS_LABELS: Record<PostStatus, string> = {
 };
 
 export const POST_CATEGORIES: Record<Board, string[]> = {
-  notices: ["일반", "긴급", "조합원"],
-  events: ["건강모임", "건강활동", "행사", "사진/후기"],
-  "media-docs": ["언론", "자료", "서식"],
+  notices: ["공지사항"],
+  events: ["우리의 활동"],
+  "media-docs": ["언론보도"],
   "coop-stories": ["조합 소식", "운영 보고", "칼럼"],
 };
 
@@ -38,6 +38,8 @@ export interface Post {
   coverUpload: string | null;
   attachmentUpload: string | null;
   extraImage: string | null;
+  coverImages?: string[];
+  bodyImages?: string[];
   videoId: string;
   source: string;
   authorName?: string;
@@ -62,10 +64,7 @@ export interface AdminPost extends Post {
 
 export interface PostForm {
   title: string;
-  summary_normal: string;
-  summary_senior: string;
   content_normal: string;
-  content_senior: string;
   kind: PostKind;
   category: string;
   status: PostStatus;
@@ -74,9 +73,9 @@ export interface PostForm {
   show_on_home: boolean;
   home_order: number;
   cover_url: string;
-  cover_upload: string | null;
+  cover_images: string[];
   attachment_upload: string | null;
-  extra_image: string | null;
+  body_images: string[];
   video_id: string;
   source: string;
   external_url: string;
@@ -90,21 +89,18 @@ export interface PostForm {
 export function postForm(board: Board, item?: AdminPost): PostForm {
   return {
     title: item?.title ?? "",
-    summary_normal: item?.summaryNormal ?? "",
-    summary_senior: item?.summarySenior ?? "",
-    content_normal: item?.contentNormal ?? "",
-    content_senior: item?.contentSenior ?? "",
+    content_normal: item?.contentNormal || item?.summaryNormal || "",
     kind: item?.kind ?? "general",
-    category: item?.category || POST_CATEGORIES[board][0],
+    category: item && POST_CATEGORIES[board].includes(item.category) ? item.category : POST_CATEGORIES[board][0],
     status: item?.status ?? "draft",
     scheduled_for: item?.scheduledFor ?? null,
     is_pinned: item?.isPinned ?? false,
     show_on_home: item?.showOnHome ?? false,
     home_order: item?.homeOrder ?? 0,
     cover_url: item?.coverUrl ?? "",
-    cover_upload: item?.coverUpload ?? null,
+    cover_images: item?.coverImages ?? (item?.coverUpload ? [item.coverUpload] : []),
     attachment_upload: item?.attachmentUpload ?? null,
-    extra_image: item?.extraImage ?? null,
+    body_images: item?.bodyImages ?? (item?.extraImage ? [item.extraImage] : []),
     video_id: item?.videoId ?? "",
     source: item?.source ?? "",
     external_url: item?.externalUrl ?? "",
@@ -129,8 +125,9 @@ function query(params: Record<string, string | number | boolean | undefined>) {
 }
 
 export const adminSession = {
-  login: (email: string, password: string) => request("/admin/auth/login", "POST", JSON.stringify({ email, password })),
-  me: () => request<{ id: number; name: string; roles: string[] }>("/admin/auth/me"),
+  login: (email: string, password: string, otpCode?: string) =>
+    request("/admin/auth/login", "POST", JSON.stringify({ email, password, otp_code: otpCode })),
+  me: () => request<{ id: number; name: string; roles: string[]; superadmin?: boolean; menu_actions?: Record<string, string[]> }>("/admin/auth/me"),
   logout: () => request("/admin/auth/logout", "POST"),
 };
 
@@ -155,7 +152,8 @@ export function mediaUrl(id: string, admin = false) {
 }
 
 export function postImage(item: Post, admin = false) {
-  if (item.coverUpload) return mediaUrl(item.coverUpload, admin);
+  const cover = item.coverImages?.[0] || item.coverUpload;
+  if (cover) return mediaUrl(cover, admin);
   return item.coverUrl || (item.kind === "video" && item.videoId ? `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg` : "");
 }
 

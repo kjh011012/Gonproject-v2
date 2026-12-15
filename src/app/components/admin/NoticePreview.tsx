@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "../../lib/api/client";
 import { postApi } from "../../lib/api/posts";
-import type { AdminPost, Post, PostForm } from "../../lib/api/posts";
+import type { AdminPost, Board, Post, PostForm } from "../../lib/api/posts";
 import { PublishedPostArticle } from "../../pages/CommunityDetail";
 import { PublicLayout } from "../layouts/PublicLayout";
 import { SeniorModeProvider } from "../SeniorModeContext";
@@ -12,8 +12,9 @@ const PREVIEW_DATA = "gondolbom:notice-preview-data";
 interface PreviewSnapshot {
   type: typeof PREVIEW_DATA;
   post: Post;
-  isSenior: boolean;
 }
+
+const detailTypes = { notices: "notices", events: "health", "media-docs": "press", "coop-stories": "coop" } as const;
 
 const migratedNoticeIds = [11, 12];
 // Stable media keys of the original meeting notices preserve poster formatting
@@ -34,13 +35,13 @@ function noticePreviewId(post: AdminPost | null) {
   return post.id;
 }
 
-async function loadPublicNotice(post: AdminPost): Promise<Post | null> {
+async function loadPublicPost(post: AdminPost): Promise<Post | null> {
   if (!post.publishedAt || !["published", "scheduled"].includes(post.status)) return null;
 
   try {
-    return (await postApi.publicDetail("notices", post.id)).data;
+    return (await postApi.publicDetail(post.board, post.id)).data;
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) return null;
+    if (post.board !== "notices" || !(error instanceof ApiError) || error.status !== 404) return null;
   }
 
   // The public API preserves the original URLs of the two migrated notices.
@@ -72,10 +73,10 @@ function youtubeId(value: string) {
   }
 }
 
-export function NoticePreview({ form, post, isSenior, device }: {
+export function PostPreview({ board, form, post, device }: {
+  board: Board;
   form: PostForm;
   post: AdminPost | null;
-  isSenior: boolean;
   device: "desktop" | "mobile";
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -91,7 +92,7 @@ export function NoticePreview({ form, post, isSenior, device }: {
   useEffect(() => {
     if (!post) return;
     let current = true;
-    void loadPublicNotice(post).then((notice) => {
+    void loadPublicPost(post).then((notice) => {
       if (current) setPublicNotice(notice ? { adminId: post.id, post: notice } : null);
     });
     return () => { current = false; };
@@ -108,24 +109,24 @@ export function NoticePreview({ form, post, isSenior, device }: {
 
   const snapshot = useMemo<PreviewSnapshot>(() => ({
     type: PREVIEW_DATA,
-    isSenior,
     post: {
-      id: published?.id ?? noticePreviewId(post),
-      board: "notices",
+      id: published?.id ?? (board === "notices" ? noticePreviewId(post) : post?.id ?? 0),
+      board,
       prev: published?.prev,
       next: published?.next,
       title: form.title.trim() || "(제목 미리보기)",
-      summaryNormal: form.summary_normal,
-      summarySenior: form.summary_senior,
+      summaryNormal: "",
+      summarySenior: "",
       contentNormal: form.content_normal,
-      contentSenior: form.content_senior,
       kind: form.kind,
       category: form.category,
       isPinned: form.is_pinned,
       coverUrl: form.cover_url,
-      coverUpload: form.cover_upload,
+      coverUpload: form.cover_images[0] ?? null,
+      coverImages: form.cover_images,
       attachmentUpload: form.attachment_upload,
-      extraImage: form.extra_image,
+      extraImage: form.body_images[0] ?? null,
+      bodyImages: form.body_images,
       videoId: youtubeId(form.video_id),
       source: form.source,
       externalUrl: form.external_url,
@@ -138,7 +139,7 @@ export function NoticePreview({ form, post, isSenior, device }: {
       publishedAt: post?.publishedAt ?? null,
       viewCount: published?.viewCount ?? post?.viewCount ?? 0,
     },
-  }), [form, post, published, isSenior, draftDate]);
+  }), [board, form, post, published, draftDate]);
 
   useEffect(() => {
     const send = () => frame.current?.contentWindow?.postMessage(snapshot, window.location.origin);
@@ -157,7 +158,7 @@ export function NoticePreview({ form, post, isSenior, device }: {
         ref={frame}
         src="#/notice-preview"
         sandbox="allow-scripts allow-same-origin"
-        title="고객 화면 공지사항 미리보기"
+        title={board === "notices" ? "고객 화면 공지사항 미리보기" : "고객 화면 게시물 미리보기"}
         className="absolute left-0 top-0 block origin-top-left max-w-none border-0"
         style={{ width, height, transform: `scale(${scale})` }}
       />
@@ -181,9 +182,9 @@ export function NoticePreviewFrame() {
 
   if (!snapshot) return null;
 
-  return <SeniorModeProvider previewMode={snapshot.isSenior}>
+  return <SeniorModeProvider previewMode={false}>
     <PublicLayout previewContent={
-      <PublishedPostArticle post={snapshot.post} type="notices" isSenior={snapshot.isSenior} adminMedia />
+      <PublishedPostArticle post={snapshot.post} type={detailTypes[snapshot.post.board]} adminMedia />
     } />
   </SeniorModeProvider>;
 }

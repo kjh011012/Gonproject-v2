@@ -41,8 +41,8 @@ export function AboutIntroPage() {
           variants={fadeUp}
           className="mb-8"
         >
-          <figure className="relative w-full overflow-hidden bg-[#10211D]">
-            <ImageWithFallback src={HERO_TOP} alt="(가칭)G온돌봄 의료복지사회적협동조합 소개 배너" className="h-[210px] w-full object-cover object-[center_34%] md:h-[500px] md:object-[center_36%]" />
+          <figure className="subpage-hero-height relative w-full overflow-hidden bg-[#10211D]">
+            <ImageWithFallback src={HERO_TOP} alt="(가칭)G온돌봄 의료복지사회적협동조합 소개 배너" className="h-full w-full object-cover object-[center_34%] md:object-[center_36%]" />
             <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/35 to-transparent" />
           </figure>
         </motion.div>

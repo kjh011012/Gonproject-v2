@@ -1,3 +1,4 @@
+import { useAdminAction } from "../../components/layouts/AdminLayout";
 import { useEffect, useMemo, useState } from "react";
 import { Save, RotateCcw, ChevronDown, Loader2 } from "lucide-react";
 import { ConfirmModal } from "../../components/admin/AdminModal";
@@ -21,6 +22,7 @@ function toPrettyJson(value: unknown) {
 }
 
 export function AdminOpsSettingsPage() {
+  const canUpdate = useAdminAction("/admin/settings", "update");
   const { isLarge } = useLargeMode();
 
   const [items, setItems] = useState<SettingItem[]>([]);
@@ -161,7 +163,7 @@ export function AdminOpsSettingsPage() {
           <p className="text-xs text-gray-400 mt-0.5">DB 기반 운영 설정값을 직접 관리합니다</p>
         </div>
         <div className="flex items-center gap-2">
-          {changed && (
+          {canUpdate && changed && (
             <button
               onClick={() => {
                 const resetValues: Record<string, string> = {};
@@ -180,14 +182,14 @@ export function AdminOpsSettingsPage() {
               <RotateCcw size={14} /> 변경 취소
             </button>
           )}
-          <button
+          {canUpdate && <button
             onClick={() => setSaveModal(true)}
             disabled={!changed || savingAll}
             className="px-3.5 py-2 rounded-lg bg-[#1F6B78] text-white text-xs cursor-pointer hover:bg-[#185A65] disabled:opacity-40 disabled:cursor-default flex items-center gap-1.5"
             style={{ fontWeight: 600 }}
           >
             {savingAll ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} 전체 저장
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -227,20 +229,21 @@ export function AdminOpsSettingsPage() {
                             <p className="text-sm text-[#111827]" style={{ fontWeight: 600 }}>{row.settingKey}</p>
                             <p className="text-xs text-gray-400">{row.description || "설명 없음"}</p>
                           </div>
-                          <button
+                          {canUpdate && <button
                             onClick={() => void saveOne(row.settingKey)}
                             disabled={isSaving}
                             className="px-3 py-1.5 rounded-lg border border-[#1F6B78] text-[#1F6B78] text-xs cursor-pointer disabled:opacity-50 flex items-center gap-1"
                             style={{ fontWeight: 600 }}
                           >
                             {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} 저장
-                          </button>
+                          </button>}
                         </div>
 
                         <div>
                           <label className="block text-xs text-gray-500 mb-1">설명</label>
                           <input
                             value={draftDescMap[row.settingKey] ?? ""}
+                            readOnly={!canUpdate || row.settingKey === "operating-hours"}
                             onChange={(e) => setDraftDescMap((prev) => ({ ...prev, [row.settingKey]: e.target.value }))}
                             className="w-full px-3 py-2 rounded-lg bg-[#F8F9FC] border border-gray-200 text-sm"
                           />
@@ -249,6 +252,7 @@ export function AdminOpsSettingsPage() {
                         <div>
                           <label className="block text-xs text-gray-500 mb-1">JSON 값</label>
                           <textarea
+                            readOnly={!canUpdate}
                             value={draftValueMap[row.settingKey] ?? "{}"}
                             onChange={(e) => setDraftValueMap((prev) => ({ ...prev, [row.settingKey]: e.target.value }))}
                             rows={6}

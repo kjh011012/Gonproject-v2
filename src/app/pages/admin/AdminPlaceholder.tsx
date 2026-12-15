@@ -1,3 +1,5 @@
+import { ProtectedServiceExport } from "../../components/admin/ProtectedServiceExport";
+import { AdminServiceReports } from "./AdminServiceReports";
 import { Construction } from "lucide-react";
 
 interface PlaceholderProps {
@@ -21,11 +23,10 @@ export function AdminPlaceholder({ title, description }: PlaceholderProps) {
   );
 }
 
-// Remaining placeholder pages (Reports & Export)
 export function AdminReports() {
-  return <AdminPlaceholder title="운영 리포트" description="일/주/월 운영 리포트를 생성하고 확인합니다." />;
+  return <AdminServiceReports />;
 }
 
 export function AdminExport() {
-  return <AdminPlaceholder title="데이터 내보내기" description="조합원, 서비스, 입금 데이터를 CSV/엑셀로 내보냅니다." />;
+  return <div className="space-y-5"><AdminServiceReports exportOnly /><ProtectedServiceExport /></div>;
 }
